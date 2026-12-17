@@ -1,0 +1,15 @@
+date,experiment,config,run,load_avg_1m,mem_gib,mem_total_gib,vram_mib,temp_c,freq_mhz,prompt_n,gen_n,wall_s,pp_tps,tg_tps,notes,raw_log
+2026-12-17,gpu-offload,cuda-ngl0,1,,3.259,30.98,417,,,917,64,107.37,11.09,2.55,cold first run (model/page-cache warmup),results/raw/2026-12-17-gpu-ngl0.log
+2026-12-17,gpu-offload,cuda-ngl0,2,,3.259,30.98,417,,,917,64,24.15,97.21,4.29,warm run,results/raw/2026-12-17-gpu-ngl0.log
+2026-12-17,gpu-offload,cuda-ngl0-repeat,1,,3.124,30.98,417,,,917,64,128.67,8.37,3.29,cold first run (model/page-cache warmup),results/raw/2026-12-17-gpu-ngl0b.log
+2026-12-17,gpu-offload,cuda-ngl0-repeat,2,,3.124,30.98,417,,,917,64,19.47,122.77,5.26,warm run,results/raw/2026-12-17-gpu-ngl0b.log
+2026-12-17,gpu-offload,cuda-ngl4,1,,2.722,30.98,1535,,,917,64,103.78,11.38,2.72,cold first run (model/page-cache warmup),results/raw/2026-12-17-gpu-ngl4.log
+2026-12-17,gpu-offload,cuda-ngl4,2,,2.722,30.98,1535,,,917,64,41.79,83.47,2.05,warm run,results/raw/2026-12-17-gpu-ngl4.log
+2026-12-17,gpu-offload,cuda-ngl8,1,,2.587,30.98,2699,,,917,64,139.97,9.45,1.47,cold first run (model/page-cache warmup),results/raw/2026-12-17-gpu-ngl8.log
+2026-12-17,gpu-offload,cuda-ngl8,2,,2.587,30.98,2699,,,917,64,40.44,86.48,2.11,warm run,results/raw/2026-12-17-gpu-ngl8.log
+2026-12-17,gpu-offload,cuda-ngl10,1,,2.513,30.98,3283,,,917,64,151.17,10.42,1.0,cold first run (model/page-cache warmup),results/raw/2026-12-17-gpu-ngl10.log
+2026-12-17,gpu-offload,cuda-ngl10,2,,2.513,30.98,3283,,,917,64,20.62,90.79,6.0,warm run,results/raw/2026-12-17-gpu-ngl10.log
+2026-12-17,gpu-offload,cuda-ngl10-repeat,1,,2.386,30.98,3283,,,917,64,97.1,11.9,3.14,cold first run (model/page-cache warmup),results/raw/2026-12-17-gpu-ngl10b.log
+2026-12-17,gpu-offload,cuda-ngl10-repeat,2,,2.386,30.98,3283,,,917,64,21.92,89.87,5.38,warm run,results/raw/2026-12-17-gpu-ngl10b.log
+2026-12-17,gpu-offload,cuda-ngl12,1,,,,,,,,,,,,START_FAIL: cudaMalloc failed (344392448-byte CUDA0 buffer); VRAM 4096 MiB,results/raw/2026-12-17-gpu-ngl12.log
+2026-12-17,gpu-offload,ik-cpu-prod,1,11.26,14.23,30.98,,,,917,64,28.07,51.35,6.28,"production ik CPU-only, -ub 1024 -cram 2048; no GPU offload",results/raw/2026-12-17-gpu-ik-current.log

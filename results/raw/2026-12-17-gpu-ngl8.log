@@ -1,0 +1,5 @@
+=== cuda-ngl8 (-ngl 8)
+load mem=2.587GiB/30.98GiB vram=[2699 MiB, 0 %, 62, 11.61 W]
+run1 {"wall": 139.97, "prompt_n": 917, "pp_tps": 9.45, "gen_n": 64, "tg_tps": 1.47, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+run2 {"wall": 40.44, "prompt_n": 917, "pp_tps": 86.48, "gen_n": 64, "tg_tps": 2.11, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+after mem=2.599GiB/30.98GiB vram=[2727 MiB, 8 %, 76, 12.81 W]

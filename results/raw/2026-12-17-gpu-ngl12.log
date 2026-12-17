@@ -1,0 +1,16 @@
+cuda-ngl12 START_FAIL
+0.00.221.482 I srv  llama_server: initializing ...
+0.00.221.538 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.223.476 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.225.205 I srv    load_model: loading model '/models/Huihui-Qwen3-30B-A3B-Instruct-2507-abliterated.i1-IQ3_M.gguf'
+0.00.673.925 W common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 12, abort
+0.00.812.436 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.02.590.972 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 328.44 MiB on device 0: cudaMalloc failed: out of memory
+0.02.590.984 E ggml_gallocr_reserve_n_impl: failed to allocate CUDA0 buffer of size 344392448
+0.02.590.986 E graph_reserve: failed to allocate compute buffers
+0.02.703.731 E llama_init_from_model: failed to initialize the context: failed to allocate compute pp buffers
+0.02.703.738 E cmn  common_init_: failed to create context with model '/models/Huihui-Qwen3-30B-A3B-Instruct-2507-abliterated.i1-IQ3_M.gguf'
+0.02.703.742 E cmn  common_init_: failed to create context with model '/models/Huihui-Qwen3-30B-A3B-Instruct-2507-abliterated.i1-IQ3_M.gguf'
+0.02.703.745 E srv    load_model: failed to create_context with model '/models/Huihui-Qwen3-30B-A3B-Instruct-2507-abliterated.i1-IQ3_M.gguf'
+0.02.703.763 I srv    operator(): operator(): cleaning up before exit...
+0.02.704.189 E srv  server_run_i: exiting due to model loading error

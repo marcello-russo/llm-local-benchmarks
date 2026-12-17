@@ -1,0 +1,15 @@
+=== cycle1 01:41:56
+base-c1 load=4.55 mem=14.29GiB/30.98GiB {"wall": 22.22, "prompt_n": 917, "pp_tps": 61.63, "gen_n": 64, "tg_tps": 8.72, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+spin1m-c1 load=6.38 mem=14.29GiB/30.98GiB {"wall": 22.99, "prompt_n": 917, "pp_tps": 59.82, "gen_n": 64, "tg_tps": 8.36, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+ub1024-c1 load=6.80 mem=14.29GiB/30.98GiB {"wall": 23.08, "prompt_n": 917, "pp_tps": 60.17, "gen_n": 64, "tg_tps": 8.17, "usage": 917, "text": " Ciao Ciao Ciao Ciao Ciao Ciao"}
+both-c1 load=8.06 mem=14.29GiB/30.98GiB {"wall": 29.19, "prompt_n": 917, "pp_tps": 43.69, "gen_n": 64, "tg_tps": 7.81, "usage": 917, "text": " Ciao Ciao Ciao Ciao Ciao Ciao"}
+=== cycle2 01:44:36
+spin1m-c2 load=8.48 mem=14.29GiB/30.98GiB {"wall": 25.43, "prompt_n": 917, "pp_tps": 52.46, "gen_n": 64, "tg_tps": 8.05, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+both-c2 load=7.93 mem=14.29GiB/30.98GiB {"wall": 22.4, "prompt_n": 917, "pp_tps": 60.81, "gen_n": 64, "tg_tps": 8.74, "usage": 917, "text": " Ciao Ciao Ciao Ciao Ciao Ciao"}
+base-c2 load=7.55 mem=14.29GiB/30.98GiB {"wall": 24.72, "prompt_n": 917, "pp_tps": 54.86, "gen_n": 64, "tg_tps": 8.0, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+ub1024-c2 load=7.59 mem=14.28GiB/30.98GiB {"wall": 23.39, "prompt_n": 917, "pp_tps": 57.76, "gen_n": 64, "tg_tps": 8.52, "usage": 917, "text": " Ciao Ciao Ciao Ciao Ciao Ciao"}
+=== cycle3 01:47:12
+ub1024-c3 load=7.20 mem=14.29GiB/30.98GiB {"wall": 21.21, "prompt_n": 917, "pp_tps": 66.01, "gen_n": 64, "tg_tps": 8.75, "usage": 917, "text": " Ciao Ciao Ciao Ciao Ciao Ciao"}
+base-c3 load=6.38 mem=14.29GiB/30.98GiB {"wall": 24.19, "prompt_n": 917, "pp_tps": 56.9, "gen_n": 64, "tg_tps": 7.93, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+both-c3 load=6.42 mem=14.28GiB/30.98GiB {"wall": 22.56, "prompt_n": 917, "pp_tps": 63.31, "gen_n": 64, "tg_tps": 7.93, "usage": 917, "text": " Ciao Ciao Ciao Ciao Ciao Ciao"}
+spin1m-c3 load=6.30 mem=14.29GiB/30.98GiB {"wall": 26.01, "prompt_n": 917, "pp_tps": 56.05, "gen_n": 64, "tg_tps": 6.64, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}

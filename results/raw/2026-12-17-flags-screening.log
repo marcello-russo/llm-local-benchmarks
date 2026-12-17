@@ -1,0 +1,10 @@
+== start 00:56:48 load=88.78 31.22 13.64 cap=70
+muge {"wall": 36.97, "prompt_n": 917, "pp_tps": 33.1, "gen_n": 64, "tg_tps": 6.91, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+ub1024 {"wall": 38.72, "prompt_n": 917, "pp_tps": 53.27, "gen_n": 64, "tg_tps": 2.98, "usage": 917, "text": " Ciao Ciao Ciao Ciao Ciao Ciao"}
+b4096u1024 {"wall": 30.43, "prompt_n": 917, "pp_tps": 49.26, "gen_n": 64, "tg_tps": 5.42, "usage": 917, "text": " Ciao Ciao Ciao Ciao Ciao Ciao"}
+t8 {"wall": 27.2, "prompt_n": 917, "pp_tps": 52.03, "gen_n": 64, "tg_tps": 6.69, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+pin {"wall": 39.28, "prompt_n": 917, "pp_tps": 42.93, "gen_n": 64, "tg_tps": 3.57, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+nofa START_FAIL
+Error response from daemon: No such container: ai-bench
+baseline2 {"wall": 29.15, "prompt_n": 917, "pp_tps": 47.64, "gen_n": 64, "tg_tps": 6.47, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+== end 01:02:06 load=12.48 22.29 15.24

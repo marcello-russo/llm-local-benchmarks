@@ -1,0 +1,18 @@
+=== round 1 01:13:23
+t6r1 load=8.37 {"wall": 25.32, "prompt_n": 917, "pp_tps": 59.96, "gen_n": 64, "tg_tps": 6.38, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+  temp=+70.0°C freq_MHz=3300
+t8r1 load=8.83 {"wall": 27.69, "prompt_n": 917, "pp_tps": 55.28, "gen_n": 64, "tg_tps": 5.77, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+  temp=+72.0°C freq_MHz=3300
+t10r1 load=9.61 {"wall": 27.43, "prompt_n": 917, "pp_tps": 56.66, "gen_n": 64, "tg_tps": 5.69, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+  temp=+68.0°C freq_MHz=3300
+t12r1 load=9.93 {"wall": 28.58, "prompt_n": 917, "pp_tps": 53.18, "gen_n": 64, "tg_tps": 5.65, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+  temp=+61.0°C freq_MHz=2479
+=== round 2 01:16:27
+t6r2 load=9.63 {"wall": 28.78, "prompt_n": 917, "pp_tps": 50.94, "gen_n": 64, "tg_tps": 5.94, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+  temp=+80.0°C freq_MHz=3300
+t8r2 load=64.80 {"wall": 27.58, "prompt_n": 917, "pp_tps": 55.02, "gen_n": 64, "tg_tps": 5.87, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+  temp=+72.0°C freq_MHz=3300
+t10r2 load=53.47 {"wall": 27.14, "prompt_n": 917, "pp_tps": 55.75, "gen_n": 64, "tg_tps": 5.99, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+  temp=+78.0°C freq_MHz=3300
+t12r2 load=39.56 {"wall": 173.72, "prompt_n": 917, "pp_tps": 37.13, "gen_n": 64, "tg_tps": 0.43, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+  temp=+70.0°C freq_MHz=3300

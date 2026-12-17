@@ -1,0 +1,59 @@
+# Metodologia
+
+## Obiettivo
+
+Confrontare configurazioni di inferenza per un unico modello da 30B su
+hardware da laptop (30 GiB RAM, GPU 4 GB), misurando prefill e decode via API
+OpenAI-compatibile di `llama-server` e scegliendo la configurazione più
+stabile entro i vincoli di memoria e temperatura.
+
+## Client (`bench/bench30.py`)
+
+- Endpoint: `POST /v1/completions`.
+- Prompt: `("Il gatto dorme sul divano. " * 100) + "\nRipeti la parola ciao esattamente 64 volte."`
+  → **917 token** di prompt.
+- Generazione: **64 token**, `temperature: 0`, `ignore_eos: true`,
+  `cache_prompt: false`.
+- Warmup: piccola richiesta `prompt: "ciao"`, `max_tokens: 1` prima della run
+  misurata; nei test GPU le due run (fredda e calda) sono registrate
+  separatamente.
+- Metriche lette da `usage`/`timings` del server: `prompt_n`, `pp_tps`
+  (`prompt_per_second`), `predicted_n`, `tg_tps` (`predicted_per_second`),
+  più `wall` misurato dal client.
+- Output: una riga JSON.
+
+## Protocollo dei test
+
+1. **Un solo server alla volta**: fermato `llm-coder` di produzione prima dei
+   test GPU; container temporaneo `ai-bench` su `127.0.0.1:18081`, rimosso a
+   fine test.
+2. **Stessi flag di base** tra configurazioni confrontate:
+  `-c 32768 -ctk q8_0 -ctv q8_0 -t 6 --parallel 1 --jinja`.
+3. **Sweep CPU (ik_llama.cpp)**:
+   - baseline legacy senza `-ub 1024`/`-cram 2048` nelle prime prove;
+   - `-ub 1024` e `-cram 2048` adottati nella configurazione finale;
+   - confronti A/B controbilanciati (ordine invertito tra i cicli) per thread,
+     flag e spin setting.
+4. **Test GPU**: build CUDA standard, `--gpus all`, stessi parametri di
+   contesto/KV/thread/ubatch, variando solo `-ngl 0/4/8/10/12`. La prima run
+   dopo il caricamento è "fredda" (paginazione del modello dal disco); la
+   seconda è "calda". Il confronto principale usa le run calde.
+5. **Raccolta**: `loadavg`, RAM container (`docker stats`), VRAM/utilità/temp
+   (`nvidia-smi`), eventuali errori del server.
+
+## Perché i numeri assoluti variano
+
+La macchina non era dedicata: durante le finestre di test giravano altri
+processi (load average tipicamente 6–16, in un caso fino a 88). I log riportano
+il carico; i valori vanno letti soprattutto come confronto **relativo** tra
+configurazioni misurate nella stessa finestra. Per una replica pulita:
+fermare carichi esterni, lasciare il modello in page cache, ripetere più cicli
+contro-bilanciati e riportare mediana e dispersione.
+
+## Cosa non è coperto da questi benchmark
+
+- Qualità delle risposte: test funzionali separati (vedi `docs/results.md`),
+  non un benchmark di accuratezza su dataset.
+- Latenza end-to-end dell'agente OpenCode (include prompt di sistema, tool
+  call, rete per `websearch`).
+- Test con un modello diverso o con GPU da ≥16 GB.

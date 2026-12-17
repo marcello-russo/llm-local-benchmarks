@@ -1,0 +1,10 @@
+0.00.316.193 I srv  llama_server: initializing ...
+0.00.316.379 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.318.620 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.320.333 I srv    load_model: loading model '/models/Huihui-Qwen3-30B-A3B-Instruct-2507-abliterated.i1-IQ3_M.gguf'
+0.00.747.023 W common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 10, abort
+0.00.881.094 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.07.214.725 I cmn          init: llama threadpool init, n_threads = 6
+2.11.053.758 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 32768, kv_unified = 'false'
+2.11.088.303 I srv  server_run_i: model loaded
+2.11.089.914 I srv  server_on_li: listening on http://0.0.0.0:8080

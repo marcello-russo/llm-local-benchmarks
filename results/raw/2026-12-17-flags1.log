@@ -1,0 +1,19 @@
+=== muge 01:22:26
+base-muge-r1 load=10.45 {"wall": 25.8, "prompt_n": 917, "pp_tps": 57.3, "gen_n": 64, "tg_tps": 6.53, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+muge-r1 load=8.77 {"wall": 30.72, "prompt_n": 917, "pp_tps": 45.86, "gen_n": 64, "tg_tps": 5.97, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+muge-r2 load=8.29 {"wall": 24.25, "prompt_n": 917, "pp_tps": 57.86, "gen_n": 64, "tg_tps": 7.62, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+base-muge-r2 load=6.99 {"wall": 25.85, "prompt_n": 917, "pp_tps": 53.03, "gen_n": 64, "tg_tps": 7.48, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+=== thp 01:25:19
+base-thp-r1 load=19.40 {"wall": 24.37, "prompt_n": 917, "pp_tps": 56.64, "gen_n": 64, "tg_tps": 7.83, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+thp-r1 load=23.75 {"wall": 23.42, "prompt_n": 917, "pp_tps": 58.56, "gen_n": 64, "tg_tps": 8.26, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+thp-r2 load=16.36 {"wall": 24.61, "prompt_n": 917, "pp_tps": 53.68, "gen_n": 64, "tg_tps": 8.5, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+base-thp-r2 load=13.02 {"wall": 19.15, "prompt_n": 917, "pp_tps": 72.11, "gen_n": 64, "tg_tps": 9.95, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+=== omp_active 01:27:48
+base-omp_active-r1 load=9.26 {"wall": 21.23, "prompt_n": 917, "pp_tps": 67.52, "gen_n": 64, "tg_tps": 8.37, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+omp_active-r1 load=8.68 {"wall": 18.99, "prompt_n": 917, "pp_tps": 72.89, "gen_n": 64, "tg_tps": 9.99, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+omp_active-r2 load=7.31 {"wall": 19.06, "prompt_n": 917, "pp_tps": 72.34, "gen_n": 64, "tg_tps": 10.03, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+base-omp_active-r2 load=6.34 {"wall": 19.55, "prompt_n": 917, "pp_tps": 70.47, "gen_n": 64, "tg_tps": 9.79, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+=== fa_off 01:29:56
+base-fa_off-r1 load=6.16 {"wall": 19.18, "prompt_n": 917, "pp_tps": 72.08, "gen_n": 64, "tg_tps": 9.92, "usage": 917, "text": " Ciao. Ciao. Ciao. Ciao. Ciao."}
+fa_off-r1 START_FAIL
+Error response from daemon: No such container: ai-bench

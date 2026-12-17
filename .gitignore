@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.venv/
+# local result files generated during new runs
+results/raw/*.tmp

@@ -1,0 +1,6 @@
+=== cuda-ngl10b (-ngl 10)
+0.00.747.023 W common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 10, abort
+load mem=2.386GiB/30.98GiB vram=[3283 MiB, 0 %, 68, 11.90 W]
+run1 {"wall": 97.1, "prompt_n": 917, "pp_tps": 11.9, "gen_n": 64, "tg_tps": 3.14, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+run2 {"wall": 21.92, "prompt_n": 917, "pp_tps": 89.87, "gen_n": 64, "tg_tps": 5.38, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+after mem=2.399GiB/30.98GiB vram=[3311 MiB, 7 %, 76, 12.47 W]

@@ -1,0 +1,5 @@
+=== cuda-ngl4 (-ngl 4)
+load mem=2.722GiB/30.98GiB vram=[1535 MiB, 0 %, 67, 11.76 W]
+run1 {"wall": 103.78, "prompt_n": 917, "pp_tps": 11.38, "gen_n": 64, "tg_tps": 2.72, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+run2 {"wall": 41.79, "prompt_n": 917, "pp_tps": 83.47, "gen_n": 64, "tg_tps": 2.05, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+after mem=5.076GiB/30.98GiB vram=[1563 MiB, 2 %, 79, 13.08 W]

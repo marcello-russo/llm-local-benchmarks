@@ -1,0 +1,33 @@
+## date
+2026-12-17T16:19:07Z
+## os
+NAME="Pop!_OS"
+VERSION="24.04 LTS"
+PRETTY_NAME="Pop!_OS 24.04 LTS"
+Linux 7.2.15-76070215-generic x86_64 GNU/Linux
+## cpu
+Architecture:                            x86_64
+CPU(s):                                  12
+Model name:                              Intel(R) Core(TM) i7-9850H CPU @ 2.60GHz
+Thread(s) per core:                      2
+Core(s) per socket:                      6
+Socket(s):                               1
+CPU max MHz:                             4600,0000
+CPU min MHz:                             800,0000
+## memory
+               total        utiliz     liber     condiv buff/cache   disponibile
+Mem:            30Gi        23Gi       4,9Gi       869Mi       5,1Gi       7,1Gi
+Swap:           15Gi        15Gi        16Mi
+## gpu
+Quadro T2000, 595.104.02, 4096 MiB, 1, 16
+## docker
+Docker version 29.10.2, build 57d3ebd
+ghcr.io/ggml-org/llama.cpp@sha256:ddaf345ef68261a997532b344ba4dd06c4705c90d2afd4c19d3946a10a4e4461
+## ik_llama.cpp
+version: 1 (3fb19c5)
+built with cc (Debian 12.2.0-14+deb12u1) 12.2.0 for x86_64-linux-gnu
+## model
+13G dic 10  17:14
+file: Huihui-Qwen3-30B-A3B-Instruct-2507-abliterated.i1-IQ3_M.gguf
+## model sha256 (optional, may take a few seconds)
+490dd4f563fd052179025c5aad16229831263b2f2c0fbbe815361905403b4f7a  Huihui-Qwen3-30B-A3B-Instruct-2507-abliterated.i1-IQ3_M.gguf
