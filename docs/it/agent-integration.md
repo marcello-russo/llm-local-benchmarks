@@ -42,6 +42,9 @@ nessun limite di passi, istruzioni web troppo generiche.
 - Test funzionali: read+write, shell, websearch (~45 s) e tool call diretto
   hanno funzionato; per analisi web lunghe resta consigliato un modello cloud o
   dividere il lavoro in passi piccoli.
+- Riverifica il 18/12/2026 dopo il passaggio di produzione a `-ngl 99 -cmoe`:
+  risposta in italiano, read+write (14,69 s), websearch (105,39 s), webfetch
+  (31,24 s), nessun loop; vedi [`results.md`](results.md) sezione 4d.
 
 Questi sono test qualitativi, non benchmark ripetuti; i log delle sessioni non
 sono inclusi per non esporre contenuti di lavoro.

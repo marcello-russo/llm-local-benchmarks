@@ -34,9 +34,9 @@ Fingerprint rilevato il **17/12/2026** sulla macchina dei benchmark.
 
 | Voce | Valore |
 |---|---|
-| Server produzione | `ik_llama.cpp` CPU-only, build `3fb19c5` (`version: 1 (3fb19c5)`, compilato con GCC 12.2 Debian) |
+| Server produzione | build CUDA di `llama.cpp` dall'immagine fissata, `/app/llama-server`, `-ngl 99 -cmoe`; fallback `ik_llama.cpp` CPU-only build `3fb19c5` (`LLM_ENGINE=cpu`) |
 | Immagine container | `ghcr.io/ggml-org/llama.cpp:full-cuda@sha256:ddaf345ef68261a997532b344ba4dd06c4705c90d2afd4c19d3946a10a4e4461` |
-| Uso dell'immagine | sola fornitura del container; in produzione esegue `/ik/llama-server` montato da host |
+| Uso dell'immagine | la produzione esegue `/app/llama-server` dell'immagine con `--gpus all`; il fallback CPU esegue `/ik/llama-server` montato da host |
 | Test GPU | `/app/llama-server` della stessa immagine, con `docker run --gpus all` |
 | Porta produzione | `127.0.0.1:8081` (solo localhost) |
 | Porta benchmark | `127.0.0.1:18081` temporanea, container `ai-bench` rimosso a fine test |
@@ -44,21 +44,26 @@ Fingerprint rilevato il **17/12/2026** sulla macchina dei benchmark.
 ## Flag di produzione (`configs/llm-server-coder.sh`)
 
 ```text
--ngl 0            nessun layer in GPU
+-ngl 99           offload di attenzione/KV su GPU; esperti restano in CPU (-cmoe)
+-cmoe             offload MoE-aware (esperti in CPU)
 -c 32768          contesto
 -ctk q8_0         KV K quantizzata
 -ctv q8_0         KV V quantizzata
 -t 6              sei thread fisici
 --parallel 1      un solo slot
 --jinja           chat template per tool calling
--rtr              repack CPU dei tensori (solo CPU-only)
 -ub 1024          ubatch da 1024 token
 -cram 2048        cache prompt massima 2 GiB
 ```
+
+Fallback (`LLM_ENGINE=cpu`): `ik_llama.cpp` CPU-only con `-ngl 0`, stessi flag
+di contesto/KV/thread/ubatch/prompt-cache e `-rtr` (repack CPU dei tensori).
 
 ## Nota sulla GPU
 
 La Quadro T2000 espone 4096 MiB totali. A modello scarico `nvidia-smi` indica
 ~1 MiB usati; il contesto CUDA di `llama-server` ne occupa ~417 MiB. Con
 `-ngl 10` la VRAM sale a ~3,3 GiB e con `-ngl 12` l'allocazione di un buffer
-CUDA di 344 392 448 byte fallisce con `cudaMalloc failed: out of memory`.
+CUDA di 344 392 448 byte fallisce con `cudaMalloc failed: out of memory`. La
+produzione `-ngl 99 -cmoe` usa ~2,7–2,8 GiB di VRAM (attenzione/KV su GPU,
+esperti in CPU).

@@ -8,6 +8,23 @@ generation/decode. Full data is in `results/benchmarks.csv`; raw logs in
 
 ## 1. Chosen configuration
 
+Production (`llm-coder`, adopted 2026-12-18 after OpenCode validation) uses
+the standard CUDA build with **MoE-aware offload**:
+
+```text
+CUDA llama.cpp, MoE-aware offload:
+-ngl 99 -cmoe -c 32768 -ctk q8_0 -ctv q8_0 -t 6 --parallel 1 --jinja
+-ub 1024 -cram 2048
+```
+
+- Prefill ~130–133 t/s warm; decode ~11.25–11.33 t/s warm on production runs
+- ~2.8 GiB VRAM; container RAM ~1.2–7 GiB (weights page in lazily)
+- Startup ~90–160 s (weights loaded from disk); first request after startup
+  ~60–80 s, then cached and fast
+- Context 32,768 tokens, API cost 0
+
+Fallback: CPU-only `ik_llama.cpp` (`LLM_ENGINE=cpu`):
+
 ```text
 ik_llama.cpp, CPU-only:
 -ngl 0 -c 32768 -ctk q8_0 -ctv q8_0 -t 6 --parallel 1 --jinja
@@ -17,7 +34,6 @@ ik_llama.cpp, CPU-only:
 - Prefill ~50–65 t/s (depends on external load)
 - Decode ~6–10 t/s, stable window ~8–10 t/s on a quiet machine
 - Container RAM ~14.3 GiB; zram swap dropped from ~16 to ~6–7 GiB with `-cram 2048`
-- Context 32,768 tokens, API cost 0
 
 ## 2. CPU threads (`results/raw/2026-12-17-threads.log`)
 
@@ -115,12 +131,12 @@ Observations:
   ~2.7 GiB VRAM and roughly doubles decode vs `-ngl 0` on the GPU
   (warm 7.62–10.50 vs 5.77 t/s). Prefill is similar to CUDA `-ngl 0`
   (~126–130 t/s).
-- Compared with the same-window `ik` production baseline (median pp 65.09,
+- Compared with the same-window `ik` CPU-only baseline (median pp 65.09,
   tg 8.45 t/s; range 7.22–9.12 over 5 interleaved runs), `-cmoe` is faster on
-  prefill (~128–135 vs ~60–67 t/s) and on median warm decode (~9.4–10.5 vs
-  8.45 t/s), while the distribution still overlaps the baseline (7.62 in one
-  warm run). This makes it a **promising candidate, not an adopted production
-  configuration**; it has not been validated under OpenCode agent workloads.
+  prefill (~128–135 vs ~60–67 t/s) and on warm decode (~9.4–10.5 vs
+  8.45 t/s); distribution still overlaps the baseline (7.62 in one warm run).
+  After further production validation (section 4d), `-cmoe` was **adopted in
+  production on 2026-12-18**.
 - `-ncmoe 46` (2 expert layers on GPU) is slower than `-cmoe` (warm
   8.28/7.90 t/s) and uses more VRAM; `-ncmoe 44` and `-ncmoe 43` fail to
   start (CUDA OOM).
@@ -129,7 +145,6 @@ Observations:
   reaches the highest prefill/decode (~135 t/s, 10.2–10.7 t/s), but the extra
   memory is not reclaimable and the gain is not large enough to justify it;
   not adopted.
-- Production remains **`ik_llama.cpp` CPU-only** (`-ngl 0`).
 
 ## 4c. `-ser` and speculative decoding (2026-12-18)
 
@@ -167,6 +182,36 @@ draft model not included in this repo):
   container RAM 16.8 GiB; not comparable to the baseline. Not adopted; the
   draft file was removed afterwards.
 
+## 4d. Production adoption and validation (2026-12-18)
+
+On 2026-12-18 the production `llm-coder` service was switched to
+`-ngl 99 -cmoe -ub 1024 -cram 2048` (standard CUDA build, pinned image digest)
+and validated against real OpenCode agent sessions on the shared laptop
+(load ~2–5 during the checks):
+
+| Check | Result |
+|---|---|
+| Simple Italian answer | proportional Italian answer; 39.85 s warm, 81.76 s for the first query after startup (cold page-in) |
+| Read + write tool call | 14.69 s, output file correct |
+| Websearch | 105.39 s, one search, cited URL |
+| Webfetch `https://example.com` | 31.24 s, one fetch, no loop |
+
+Production benchmark runs on the systemd container (warm, `BENCH_RUNS=3`,
+`results/raw/2026-12-18-production-cmoe-warm.log`): load 2.15/3.43/3.45,
+prefill 132.76/130.96/131.19 t/s, decode 11.33/11.29/11.25 t/s, wall
+12.47/12.60/12.60 s; container RAM 1.205 GiB, VRAM 2,787 MiB.
+
+Longer prompt (`results/raw/2026-12-18-production-cmoe-long870.log`): 3617
+tokens (4× benchmark prompt), 32 generated; at load 2.33 wall 30.33 s, prefill
+133.60 t/s, decode 9.57 t/s; container RAM 1.78 GiB, VRAM 2,789 MiB.
+
+Operational notes: startup takes ~94–160 s because mainline `-cmoe` mmaps the
+weights and pages them in lazily, and the first request after startup adds
+~60–82 s; afterwards it stays cached. The CPU-only `ik_llama.cpp` setup is
+kept as an explicit fallback (`LLM_ENGINE=cpu`). The validation covers four
+basic OpenCode sessions and the 3617-token prompt; long multi-turn sessions
+near the 28k context limit were not stress-tested.
+
 ## 5. Quality and quantization choices
 
 Functional/qualitative tests (not logged as JSON benchmarks; reported from the
@@ -198,7 +243,7 @@ Quantization comparisons:
 
 ![Decode and VRAM per GPU configuration](../../results/gpu-offload.svg)
 
-Note: the chart's `gpu-moe-offload` group aggregates the 2026-12-18 warm runs
-(`cuda-cmoe-ngl99` and its repeat, median) alongside the 2026-12-17 standard
-offload results; `-ncmoe` and `--load-mode none` rows are visible in
-`results/gpu-offload.csv`.
+Note: the chart includes the 2026-12-18 warm test runs (`cuda-cmoe-ngl99`
+and its repeat) and the production `-cmoe` series (`cuda-cmoe-prod`, 3 warm
+runs), alongside the 2026-12-17 standard offload results; `-ncmoe` and
+`--load-mode none` rows are visible in `results/gpu-offload.csv`.

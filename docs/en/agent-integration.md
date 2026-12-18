@@ -42,6 +42,9 @@ no step limit, overly generic web instructions.
 - Functional tests: read+write, shell, websearch (~45 s) and direct tool call
   worked; for long web analyses a cloud model or splitting the task into
   smaller steps is still recommended.
+- Revalidation on 2026-12-18 after the production switch to `-ngl 99 -cmoe`:
+  Italian answer, read+write (14.69 s), websearch (105.39 s), webfetch
+  (31.24 s), no loops; see [`results.md`](results.md) section 4d.
 
 These are qualitative tests, not repeated benchmarks; session logs are not
 included to avoid exposing work content.

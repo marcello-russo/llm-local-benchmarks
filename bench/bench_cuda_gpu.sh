@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Benchmark llama.cpp CUDA build with partial GPU offload (-ngl N).
+# Benchmark llama.cpp CUDA build with GPU offload (-ngl N, and optionally
+# MoE-aware offload: -ngl 99 -cmoe keeps experts on CPU, attention/KV on GPU).
 #
 # Usage: bench_cuda_gpu.sh NAME [extra llama-server flags...]
 # Example: bench_cuda_gpu.sh cuda-ngl8 -ngl 8
+# Example: bench_cuda_gpu.sh cuda-cmoe -ngl 99 -cmoe -ub 1024 -cram 2048
 #
 # Environment:
 #   AI_ROOT        default: $HOME/ai

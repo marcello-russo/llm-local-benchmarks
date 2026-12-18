@@ -13,15 +13,20 @@
   cicli.
 - La build CUDA standard (`/app/llama-server` dell'immagine) e `ik_llama.cpp`
   hanno kernel CPU diversi: il confronto GPU va fatto dentro la stessa build
-  (`-ngl 0` vs `-ngl N`) e contro `ik` come riferimento di produzione.
+  (`-ngl 0` vs `-ngl N`) e contro `ik` come riferimento/fallback CPU-only.
 - I test GPU del 17/12 hanno una sola sessione per configurazione (due run,
   fredda/calda); `-ngl 0` e `-ngl 10` sono stati ripetuti due volte.
 - Le finestre GPU/SER del 18/12 avevano load per lo più ~3–8, ma le run
   esplicite di speculative decoding hanno subito picchi di load 17–24 e la
   diagnostica del draft non ha registrato il load; `-ser` ha solo 2 run per
   setting e la qualità dell'output non è stata valutata.
-- `-cmoe` è stato provato solo su richieste brevi di benchmark, non su
-  sessioni lunghe dell'agente OpenCode; non è la configurazione di produzione.
+- `-cmoe` è stato adottato in produzione il 18/12/2026 dopo validazione con
+  quattro sessioni OpenCode di base (risposta in italiano, read+write,
+  websearch, webfetch) e un prompt API da 3617 token, misurati con load
+  condiviso ~2–5. Non è stato stressato su sessioni multi-turno lunghe vicino
+  al limite di 28k di contesto; l'avvio è lento (~90–160 s) e la prima
+  richiesta dopo l'avvio paga ~60–82 s di paginazione a freddo. Il server
+  CPU-only `ik` resta disponibile come fallback (`LLM_ENGINE=cpu`).
 
 ## Dati senza log grezzo
 

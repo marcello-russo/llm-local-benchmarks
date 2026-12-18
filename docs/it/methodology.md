@@ -56,7 +56,13 @@ stabile entro i vincoli di memoria e temperatura.
      `-md` da solo non si attivava con ik build `3fb19c5`; serviva
      `--spec-type draft:n_max=4`; una diagnostica su server diretto più due
      run esplicite sotto picco di load.
-6. **Raccolta**: `loadavg` (ora stampato per run dai lanciatori), RAM container
+6. **Validazione in produzione (18/12/2026)**: dopo gli sweep, `llm-coder` è
+   stato spostato su CUDA `-ngl 99 -cmoe -ub 1024 -cram 2048` (digest
+   immagine fissato) e provato con OpenCode (risposta in italiano, tool call
+   read+write, websearch, webfetch) più un prompt di completion da 3617 token;
+   run di benchmark calde (`BENCH_RUNS=3`) e RAM/VRAM del container systemd.
+   `ik` CPU-only resta come fallback esplicito (`LLM_ENGINE=cpu`).
+7. **Raccolta**: `loadavg` (ora stampato per run dai lanciatori), RAM container
    (`docker stats`), VRAM/utilità/temp (`nvidia-smi`), errori del server e
    tempi della richiesta dalla risposta del server.
 
@@ -74,6 +80,7 @@ ripetere più cicli contro-bilanciati e riportare mediana e dispersione.
 
 - Qualità delle risposte: test funzionali separati (vedi `docs/results.md`),
   non un benchmark di accuratezza su dataset.
-- Latenza end-to-end dell'agente OpenCode (include prompt di sistema, tool
-  call, rete per `websearch`).
+- Latenza end-to-end sistematica dell'agente OpenCode (include prompt di
+  sistema, tool call, rete per `websearch`); la validazione del 18/12/2026 ha
+  registrato solo tempi di singole sessioni per quattro interazioni di base.
 - Test con un modello diverso o con GPU da ≥16 GB.

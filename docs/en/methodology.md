@@ -54,7 +54,13 @@ within memory and temperature constraints.
      `-md` alone did not activate in ik build `3fb19c5`; required
      `--spec-type draft:n_max=4`; one direct-server diagnostic plus two
      explicit runs under a load spike.
-6. **Collection**: `loadavg` (now printed per run by the launchers), container
+6. **Production validation (2026-12-18)**: after the sweeps, `llm-coder` was
+   switched to CUDA `-ngl 99 -cmoe -ub 1024 -cram 2048` (pinned image digest)
+   and exercised through OpenCode (Italian answer, read+write tool call,
+   websearch, webfetch) plus a 3617-token completion prompt; warm benchmark
+   runs (`BENCH_RUNS=3`) and container RAM/VRAM from the systemd container.
+   CPU-only `ik` retained as explicit fallback (`LLM_ENGINE=cpu`).
+7. **Collection**: `loadavg` (now printed per run by the launchers), container
    RAM (`docker stats`), VRAM/utilisation/temperature (`nvidia-smi`), server
    errors, and request timings from the server response.
 
@@ -72,6 +78,7 @@ median and spread.
 
 - Answer quality: separate functional tests (see `docs/en/results.md`), not an
   accuracy benchmark on a dataset.
-- OpenCode agent end-to-end latency (includes system prompt, tool calls and
-  network for `websearch`).
+- Systematic OpenCode agent end-to-end latency (includes system prompt, tool
+  calls and network for `websearch`); the 2026-12-18 validation recorded only
+  single-session times for four basic interactions.
 - Tests with a different model or a GPU with ≥16 GB VRAM.

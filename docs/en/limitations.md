@@ -12,16 +12,21 @@ English | [Italiano](../it/limitations.md)
   possible, sweeps were counterbalanced by reversing order between cycles.
 - The standard CUDA build (`/app/llama-server` from the image) and
   `ik_llama.cpp` have different CPU kernels: GPU comparisons are made within
-  the same build (`-ngl 0` vs `-ngl N`) and against `ik` as the production
-  reference.
+  the same build (`-ngl 0` vs `-ngl N`) and against `ik` as the CPU-only
+  reference/fallback.
 - GPU tests on 2026-12-17 have one session per configuration (two runs, cold/
   warm); `-ngl 0` and `-ngl 10` were each repeated twice.
 - 2026-12-18 GPU/SER windows ran at load mostly ~3–8, but the speculative
   decoding explicit runs hit load spikes 17–24 and the draft diagnostic did
   not record load; SER had only 2 runs per setting and its output quality was
   not evaluated.
-- `-cmoe` was tested on short benchmark requests only, not on long OpenCode
-  agent sessions; it is not the production configuration.
+- `-cmoe` was adopted in production on 2026-12-18 after validation with four
+  basic OpenCode sessions (Italian answer, read+write, websearch, webfetch)
+  and a 3617-token API prompt, measured under shared load ~2–5. It has not
+  been stress-tested on long multi-turn sessions near the 28k context limit;
+  its startup is slow (~90–160 s) and the first request after startup pays
+  ~60–82 s of cold page-in. The CPU-only `ik` server remains available as
+  fallback (`LLM_ENGINE=cpu`).
 
 ## Data without raw logs
 

@@ -34,9 +34,9 @@ Fingerprint collected on **2026-12-17** on the benchmark machine.
 
 | Item | Value |
 |---|---|
-| Production server | `ik_llama.cpp` CPU-only, build `3fb19c5` (`version: 1 (3fb19c5)`, built with Debian GCC 12.2) |
+| Production server | `llama.cpp` CUDA build from the pinned image, `/app/llama-server`, `-ngl 99 -cmoe`; fallback `ik_llama.cpp` CPU-only build `3fb19c5` (`LLM_ENGINE=cpu`) |
 | Container image | `ghcr.io/ggml-org/llama.cpp:full-cuda@sha256:ddaf345ef68261a997532b344ba4dd06c4705c90d2afd4c19d3946a10a4e4461` |
-| Image usage | container runtime only; production executes the host-mounted `/ik/llama-server` |
+| Image usage | production runs `/app/llama-server` from the image with `--gpus all`; CPU fallback executes the host-mounted `/ik/llama-server` |
 | GPU tests | `/app/llama-server` from the same image with `docker run --gpus all` |
 | Production port | `127.0.0.1:8081` (localhost only) |
 | Benchmark port | `127.0.0.1:18081`, temporary container `ai-bench` removed after each test |
@@ -44,21 +44,25 @@ Fingerprint collected on **2026-12-17** on the benchmark machine.
 ## Production flags (`configs/llm-server-coder.sh`)
 
 ```text
--ngl 0            no layers on GPU
+-ngl 99           offload attention/KV to GPU; experts stay on CPU (-cmoe)
+-cmoe             MoE-aware offload (experts on CPU)
 -c 32768          context
 -ctk q8_0         quantized K cache
 -ctv q8_0         quantized V cache
 -t 6              six physical threads
 --parallel 1      one slot
 --jinja           chat template for tool calling
--rtr              CPU tensor repack (CPU-only setups only)
 -ub 1024          ubatch of 1024 tokens
 -cram 2048        prompt cache capped at 2 GiB
 ```
+
+Fallback (`LLM_ENGINE=cpu`): `ik_llama.cpp` CPU-only with `-ngl 0`, same
+context/KV/threads/ubatch/prompt-cache flags and `-rtr` (CPU tensor repack).
 
 ## GPU note
 
 The Quadro T2000 has 4096 MiB total. With no model loaded `nvidia-smi` reports
 ~1 MiB used; the `llama-server` CUDA context takes ~417 MiB. With `-ngl 10`
 VRAM rises to ~3.3 GiB, and with `-ngl 12` allocating a 344,392,448-byte CUDA
-buffer fails with `cudaMalloc failed: out of memory`.
+buffer fails with `cudaMalloc failed: out of memory`. Production `-ngl 99
+-cmoe` uses ~2.7–2.8 GiB VRAM (attention/KV on GPU, experts on CPU).

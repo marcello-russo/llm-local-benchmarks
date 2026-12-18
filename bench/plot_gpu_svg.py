@@ -18,7 +18,8 @@ SERIES = [
     ("2026-12-18", {"cuda-ngl0"}, "CUDA -ngl 0 (18/12)"),
     ("2026-12-18", {"ik-base"}, "ik CPU-only (18/12)"),
     ("2026-12-18", {"cuda-cmoe-ncmoe46"}, "CUDA -cmoe -ncmoe 46"),
-    ("2026-12-18", {"cuda-cmoe-ngl99", "cuda-cmoe-ngl99-r2"}, "CUDA -ngl 99 -cmoe"),
+    ("2026-12-18", {"cuda-cmoe-ngl99", "cuda-cmoe-ngl99-r2"}, "CUDA -ngl 99 -cmoe (test)"),
+    ("2026-12-18", {"cuda-cmoe-prod"}, "CUDA -ngl 99 -cmoe prod"),
     ("2026-12-18", {"cuda-cmoe-ngl99-lmnone"}, "CUDA -cmoe --load-mode none"),
 ]
 
@@ -36,7 +37,7 @@ for date, configs, label in SERIES:
         if not row["tg_tps"]:
             continue
         # First CUDA run after server start is cold (page-cache/startup effect).
-        if row["config"].startswith("cuda") and row["run"] == "1":
+        if row["config"].startswith("cuda") and row["run"] == "1" and row["config"] != "cuda-cmoe-prod":
             continue
         decode[label].append(float(row["tg_tps"]))
 
@@ -80,10 +81,10 @@ left = panel(ml, "Decode, mediana run calde (token/s, più alto è meglio)", dec
 right = panel(ml + plot_w + 70, "VRAM al caricamento (MiB; limite 4096)", vram_vals, 4096, "#dc2626", "MiB", "{:.0f}")
 
 notes = (
-    "Nota: macchina condivisa, load average ~3-16 nelle due finestre (17/12 e 18/12/2026). "
+    "Nota: macchina condivisa, load average ~2-16 nelle due finestre (17/12 e 18/12/2026). "
     "L'offload standard a layer (CUDA -ngl 4/8/10) non migliora il decode; "
     "-ngl 99 -cmoe tiene gli esperti in CPU e sposta attenzione/KV su GPU: qui il decode sale "
-    "(~9.4-10.5 t/s) ma non è stato adottato in produzione senza approvazione. "
+    "(~9.4-11.3 t/s) ed e' stato adottato in produzione il 18/12/2026 dopo validazione OpenCode. "
     "-ncmoe 44/43 vanno in OOM; -ncmoe 46 (2 layer esperti su GPU) è più lento. "
     "--load-mode none non dà un guadagno chiaro e usa ~13 GiB di RAM non reclaimabile."
 )
@@ -106,9 +107,9 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewB
 <text x="{ml}" y="53" class="sub">Prompt 917 token, 64 token generati, contesto 32k, KV q8_0, 6 thread</text>
 {left}
 {right}
-<text x="{ml}" y="{H-40}" class="note">Nota: macchina condivisa, load average ~3-16 nelle due finestre (17/12 e 18/12/2026).</text>
-<text x="{ml}" y="{H-25}" class="note">L'offload standard a layer (CUDA -ngl 4/8/10) non migliora il decode; -ngl 99 -cmoe tiene gli esperti in CPU e sposta attenzione/KV su GPU: qui il decode sale (~9.4-10.5 t/s).</text>
-<text x="{ml}" y="{H-10}" class="note">-cmoe non è stato adottato in produzione senza approvazione. -ncmoe 44/43 vanno in OOM; -ncmoe 46 (2 layer esperti su GPU) è più lento; --load-mode none non dà un guadagno chiaro e usa ~13 GiB di RAM.</text>
+<text x="{ml}" y="{H-40}" class="note">Nota: macchina condivisa, load average ~2-16 nelle due finestre (17/12 e 18/12/2026).</text>
+<text x="{ml}" y="{H-25}" class="note">L'offload standard a layer (CUDA -ngl 4/8/10) non migliora il decode; -ngl 99 -cmoe tiene gli esperti in CPU e sposta attenzione/KV su GPU: decode ~9.4-11.3 t/s.</text>
+<text x="{ml}" y="{H-10}" class="note">-cmoe adottato in produzione il 18/12/2026 dopo validazione OpenCode. -ncmoe 44/43 OOM; -ncmoe 46 più lento; --load-mode none ~13 GiB RAM senza guadagno chiaro.</text>
 </svg>
 '''
 OUT.write_text(svg, encoding="utf-8")

@@ -33,3 +33,6 @@ date,experiment,config,run,load_avg_1m,mem_gib,mem_total_gib,vram_mib,temp_c,fre
 2026-12-18,ik-baseline,ik-base,3,8.09,14.29,30.98,0,,,917,64,24.08,60.27,7.22,ik CPU-only production flags (+ -ub 1024 -cram 2048),results/raw/2026-12-18-ik-base.log
 2026-12-18,ik-baseline,ik-base,4,7.45,14.29,30.98,0,,,917,64,22.39,61.91,8.45,ik CPU-only production flags (+ -ub 1024 -cram 2048),results/raw/2026-12-18-ik-base2.log
 2026-12-18,ik-baseline,ik-base,5,7.57,14.29,30.98,0,,,917,64,20.73,66.9,9.12,ik CPU-only production flags (+ -ub 1024 -cram 2048),results/raw/2026-12-18-ik-base2.log
+2026-12-18,gpu-moe-offload,cuda-cmoe-prod,1,2.15,1.205,30.98,2787,,,917,64,12.47,132.76,11.33,production llm-coder (systemd) -ngl 99 -cmoe -ub 1024 -cram 2048; warmed container; load 2.15,results/raw/2026-12-18-production-cmoe-warm.log
+2026-12-18,gpu-moe-offload,cuda-cmoe-prod,2,3.43,1.205,30.98,2787,,,917,64,12.60,130.96,11.29,production llm-coder (systemd) -ngl 99 -cmoe -ub 1024 -cram 2048; warmed container; load 3.43,results/raw/2026-12-18-production-cmoe-warm.log
+2026-12-18,gpu-moe-offload,cuda-cmoe-prod,3,3.45,1.205,30.98,2787,,,917,64,12.60,131.19,11.25,production llm-coder (systemd) -ngl 99 -cmoe -ub 1024 -cram 2048; warmed container; load 3.45,results/raw/2026-12-18-production-cmoe-warm.log
