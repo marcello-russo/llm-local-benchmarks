@@ -1,0 +1,15 @@
+# Sanitized excerpt (local paths shortened) from /tmp/opencode/ik-diag2.log
+# Command: /ik/llama-server -m /models/Huihui-Qwen3-30B-A3B-Instruct-2507-abliterated.i1-IQ3_M.gguf \
+#   -ngl 0 -c 32768 -ctk q8_0 -ctv q8_0 -t 6 --parallel 1 --jinja -rtr -ub 1024 -cram 2048 \
+#   -md /models/Qwen3-0.6B-Q8_0.gguf -cd 4096 -ctkd q8_0 -ctvd q8_0 \
+#   --spec-type draft:n_max=4 --host 127.0.0.1 --port 18084
+# Draft: Qwen/Qwen3-0.6B-GGUF Qwen3-0.6B-Q8_0.gguf (610 MiB, sha256 9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031)
+# Benchmark result (same bench30.py prompt):
+{"wall": 27.54, "prompt_n": 917, "pp_tps": 49.43, "gen_n": 64, "tg_tps": 7.13, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+# Relevant server output:
+==================================loading DRAFT model==================================
+common_speculative_load_draft_model: loading draft model '/models/Qwen3-0.6B-Q8_0.gguf'
+llm_load_tensors: CPU buffer size = 604.15 MiB
+slot init: id 0 | task -1 | speculative decoding context initialized
+draft acceptance rate = 1.00000 ( 49 accepted / 49 generated)
+statistics draft: #calls(b,g,a) = 2 13 13, #gen drafts = 13, #acc drafts = 13, #gen tokens = 49, #acc tokens = 49, dur(b,g,a) = 0.001, 5513.106, 0.007 ms

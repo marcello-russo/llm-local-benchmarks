@@ -1,0 +1,2 @@
+ik-base-4 load=7.45 mem=14.29GiB/30.98GiB {"wall": 22.39, "prompt_n": 917, "pp_tps": 61.91, "gen_n": 64, "tg_tps": 8.45, "usage": 917, "text": " Ciao Ciao Ciao Ciao Ciao Ciao"}
+ik-base-5 load=7.57 mem=14.29GiB/30.98GiB {"wall": 20.73, "prompt_n": 917, "pp_tps": 66.9, "gen_n": 64, "tg_tps": 9.12, "usage": 917, "text": " Ciao Ciao Ciao Ciao Ciao Ciao"}

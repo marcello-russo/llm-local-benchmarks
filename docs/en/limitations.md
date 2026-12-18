@@ -16,6 +16,12 @@ English | [Italiano](../it/limitations.md)
   reference.
 - GPU tests on 2026-12-17 have one session per configuration (two runs, cold/
   warm); `-ngl 0` and `-ngl 10` were each repeated twice.
+- 2026-12-18 GPU/SER windows ran at load mostly ~3–8, but the speculative
+  decoding explicit runs hit load spikes 17–24 and the draft diagnostic did
+  not record load; SER had only 2 runs per setting and its output quality was
+  not evaluated.
+- `-cmoe` was tested on short benchmark requests only, not on long OpenCode
+  agent sessions; it is not the production configuration.
 
 ## Data without raw logs
 
@@ -45,6 +51,11 @@ until repeated with the harness:
 ## Reproducibility
 
 - The model is not redistributed: use the same GGUF and SHA256.
+- The Qwen3-0.6B draft model used in the speculative test is not included
+  either; it was `Qwen3-0.6B-Q8_0.gguf` from
+  <https://huggingface.co/Qwen/Qwen3-0.6B-GGUF> (610 MiB, SHA256
+  `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`) and was
+  removed after the test.
 - Pin the Docker image digest and `ik_llama.cpp` build `3fb19c5`; different
   versions may change CPU kernels.
 - `bench/bench30.py` uses `cache_prompt: false` and a 64-token request; do not

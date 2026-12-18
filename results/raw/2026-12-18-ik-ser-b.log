@@ -1,0 +1,2 @@
+ik-ser-b-1 load=7.38 mem=14.29GiB/30.98GiB {"wall": 23.15, "prompt_n": 917, "pp_tps": 59.69, "gen_n": 64, "tg_tps": 8.22, "usage": 917, "text": " Ciao Ciao Ciao Ciao Ciao Ciao"}
+ik-ser-b-2 load=8.09 mem=14.29GiB/30.98GiB {"wall": 20.93, "prompt_n": 917, "pp_tps": 67.0, "gen_n": 64, "tg_tps": 8.83, "usage": 917, "text": " Ciao Ciao Ciao Ciao Ciao Ciao"}

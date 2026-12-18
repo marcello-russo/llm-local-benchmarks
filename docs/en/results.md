@@ -91,6 +91,82 @@ Observations:
 - Historical note: an earlier test (no raw log) reported 7.3 t/s with offload
   vs 7.7 t/s CPU-only; the 2026-12-17 test confirms the conclusion.
 
+## 4b. MoE-aware GPU offload (2026-12-18, `results/raw/2026-12-18-gpu-*.log`)
+
+Same model/context/KV/threads, standard CUDA build. MoE-aware offload keeps the
+experts on CPU and puts attention/KV (and optionally a few expert layers) on
+the 4 GB GPU. Session windows were shared (load roughly 3–5 for `-ngl 0` and
+`-cmoe`, 4.8–6.2 for `-ncmoe 46`).
+
+| Config | Container RAM | VRAM | Cold pp/tg | Warm pp/tg |
+|---|---:|---:|---|---|
+| CUDA `-ngl 0` | 3.122 GiB | 417 MiB | 14.92 / 3.91 | 127.29 / 5.77 · 126.23 / 5.77 |
+| CUDA `-ngl 99 -cmoe` | 5.231 GiB | 2,731 → 2,779 MiB | 13.33 / 4.08 | 129.10 / 9.03 · 130.03 / 7.62 |
+| CUDA `-ngl 99 -cmoe` repeat | 1.192 GiB | 2,731 → 2,773 MiB | 16.43 / 5.09 | 128.99 / 9.84 · 128.31 / 10.50 |
+| CUDA `-ngl 99 -cmoe --load-mode none` | 13.1 → 13.11 GiB | 2,755 → 2,809 MiB | 16.59 / 5.02 | 135.27 / 10.72 · 135.57 / 10.19 |
+| CUDA `-ngl 99 -ncmoe 46` (2 expert layers on GPU) | 4.054 → 4.566 GiB | 3,225 → 3,273 MiB | 13.05 / 4.41 | 127.26 / 8.28 · 126.32 / 7.90 |
+| CUDA `-ngl 99 -ncmoe 44` | — | 4,096 MiB | — | **START_FAIL**: OOM in `ggml_cuda_graph_launch_chunk` / `cudaGraphInstantiate` |
+| CUDA `-ngl 99 -ncmoe 43` | — | 4,096 MiB | — | **START_FAIL**: `cudaMalloc failed` allocating 292.02 MiB compute pp buffers |
+| `ik` CPU-only production (`-ub 1024 -cram 2048`) | 14.29 GiB | 0 | — | warm pp/tg 65.09 / 8.68, 65.22 / 8.44, 60.27 / 7.22, 61.91 / 8.45, 66.90 / 9.12 (5 runs) |
+
+Observations:
+
+- **Within the same CUDA build**, MoE-aware offload (`-ngl 99 -cmoe`) uses
+  ~2.7 GiB VRAM and roughly doubles decode vs `-ngl 0` on the GPU
+  (warm 7.62–10.50 vs 5.77 t/s). Prefill is similar to CUDA `-ngl 0`
+  (~126–130 t/s).
+- Compared with the same-window `ik` production baseline (median pp 65.09,
+  tg 8.45 t/s; range 7.22–9.12 over 5 interleaved runs), `-cmoe` is faster on
+  prefill (~128–135 vs ~60–67 t/s) and on median warm decode (~9.4–10.5 vs
+  8.45 t/s), while the distribution still overlaps the baseline (7.62 in one
+  warm run). This makes it a **promising candidate, not an adopted production
+  configuration**; it has not been validated under OpenCode agent workloads.
+- `-ncmoe 46` (2 expert layers on GPU) is slower than `-cmoe` (warm
+  8.28/7.90 t/s) and uses more VRAM; `-ncmoe 44` and `-ncmoe 43` fail to
+  start (CUDA OOM).
+- `--load-mode none` holds ~13.1 GiB of container RAM (vs 5.2 GiB at
+  load / 2.3 GiB steady for default `-cmoe`, and 1.2 GiB in the repeat) and
+  reaches the highest prefill/decode (~135 t/s, 10.2–10.7 t/s), but the extra
+  memory is not reclaimable and the gain is not large enough to justify it;
+  not adopted.
+- Production remains **`ik_llama.cpp` CPU-only** (`-ngl 0`).
+
+## 4c. `-ser` and speculative decoding (2026-12-18)
+
+CPU-only `ik_llama.cpp`, production flags plus each option; 2 runs per setting
+(`-ser` requires an argument, e.g. `-ser 6,0.5`; `-ser` alone consumed
+`--host` and failed).
+
+| Config | n | pp median | tg median | Outcome |
+|---|---:|---:|---:|---|
+| `ik` baseline (same window) | 5 | 65.09 | 8.45 | reference |
+| `-ser 6,0.5` | 2 | 55.86 | 7.68 | slower |
+| `-ser 6,0.8` | 2 | 63.34 | 8.53 | overlapping |
+| `-ser 6,1` | 2 | 69.16 | 9.67 | faster in this sample |
+| `-ser 4,1` | 2 | 69.71 | 9.68 | faster in this sample |
+| `-ser 8,1` | 2 | 66.30 | 9.00 | overlapping |
+| `-ser 2,1` | 2 | 65.77 | 8.62 | overlapping |
+
+The `-ser` results are non-monotonic and overlap the baseline range
+(7.22–9.12 t/s) with only 2 runs each; no reliable gain is established and
+output quality was not assessed. Not adopted.
+
+Speculative decoding with `Qwen/Qwen3-0.6B-GGUF` (`Qwen3-0.6B-Q8_0.gguf`,
+610 MiB, SHA256 `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`,
+draft model not included in this repo):
+
+- `-md` alone did **not** activate speculative decoding in ik build `3fb19c5`;
+  it requires `--spec-type draft:n_max=4`.
+- Direct-server diagnostic: wall 27.54 s, pp 49.43 t/s, tg **7.13 t/s**,
+  acceptance **49/49 (100%)** on this repetitive benchmark, draft duration
+  5,513 ms (5.5 s) on CPU. Slower than the same-window baseline (~8.4–9.0 t/s)
+  despite 100% acceptance because generating the draft on CPU costs more than
+  it saves.
+- Explicit runs with the draft hit a load spike (load 16.67 / 18.85, system
+  17–24): wall 46.18 / 55.12 s, pp 34.91 / 27.92 t/s, tg 3.22 / 2.87 t/s,
+  container RAM 16.8 GiB; not comparable to the baseline. Not adopted; the
+  draft file was removed afterwards.
+
 ## 5. Quality and quantization choices
 
 Functional/qualitative tests (not logged as JSON benchmarks; reported from the
@@ -121,3 +197,8 @@ Quantization comparisons:
 ## 6. Chart
 
 ![Decode and VRAM per GPU configuration](../../results/gpu-offload.svg)
+
+Note: the chart's `gpu-moe-offload` group aggregates the 2026-12-18 warm runs
+(`cuda-cmoe-ngl99` and its repeat, median) alongside the 2026-12-17 standard
+offload results; `-ncmoe` and `--load-mode none` rows are visible in
+`results/gpu-offload.csv`.

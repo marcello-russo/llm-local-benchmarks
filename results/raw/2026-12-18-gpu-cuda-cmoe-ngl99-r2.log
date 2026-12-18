@@ -1,0 +1,7 @@
+=== cuda-cmoe-ngl99-r2 (-ngl 99 -cmoe)
+0.00.604.620 W common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 99, abort
+load mem=1.192GiB/30.98GiB vram=[2731 MiB, 0 %, 55, 11.49 W]
+run1 {"wall": 68.21, "prompt_n": 917, "pp_tps": 16.43, "gen_n": 64, "tg_tps": 5.09, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+run2 {"wall": 13.53, "prompt_n": 917, "pp_tps": 128.99, "gen_n": 64, "tg_tps": 9.84, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+run3 {"wall": 13.16, "prompt_n": 917, "pp_tps": 128.31, "gen_n": 64, "tg_tps": 10.5, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+after mem=1.206GiB/30.98GiB vram=[2773 MiB, 0 %, 68, 11.90 W]

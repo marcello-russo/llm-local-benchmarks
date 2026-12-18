@@ -36,16 +36,33 @@ within memory and temperature constraints.
    - counterbalanced A/B comparisons (order reversed between cycles) for
      threads, flags and spin settings.
 4. **GPU tests**: standard CUDA build, `--gpus all`, same context/KV/thread/
-   ubatch parameters, varying only `-ngl 0/4/8/10/12`. The first run after
-   loading is "cold" (model pagination from disk); the second is "warm". The
-   main comparison uses warm runs.
-5. **Collection**: `loadavg`, container RAM (`docker stats`), VRAM/utilisation/
-   temperature (`nvidia-smi`), server errors.
+   ubatch parameters.
+   - 2026-12-17: varying only `-ngl 0/4/8/10/12`. The first run after loading
+     is "cold" (model pagination from disk); the second is "warm". The main
+     comparison uses warm runs.
+   - 2026-12-18: **MoE-aware offload** with `-ngl 99 -cmoe` (experts on CPU,
+     attention/KV on GPU), `-ncmoe 46/44/43` (expert layers on GPU),
+     `--load-mode none`, and CUDA `-ngl 0` as same-build reference. Cold and
+     warm runs recorded separately (`BENCH_RUNS=3`).
+5. **CPU experiments (2026-12-18, `ik_llama.cpp`)**:
+   - production flags as baseline, 5 runs interleaved;
+   - `-ser` sweep with argument pairs `6,0.5`, `6,0.8`, `6,1`, `4,1`, `8,1`,
+     `2,1` (2 runs each; `-ser` alone consumed `--host` and failed);
+   - speculative decoding with draft `Qwen3-0.6B-Q8_0.gguf` from
+     `https://huggingface.co/Qwen/Qwen3-0.6B-GGUF` (610 MiB, SHA256
+     `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`):
+     `-md` alone did not activate in ik build `3fb19c5`; required
+     `--spec-type draft:n_max=4`; one direct-server diagnostic plus two
+     explicit runs under a load spike.
+6. **Collection**: `loadavg` (now printed per run by the launchers), container
+   RAM (`docker stats`), VRAM/utilisation/temperature (`nvidia-smi`), server
+   errors, and request timings from the server response.
 
 ## Why absolute numbers vary
 
 The machine was not dedicated: other processes ran during test windows (load
-average typically 6–16, in one case up to 88). Logs record the load; values
+average typically 6–16, in one case up to 88; 2026-12-18 windows mostly ~3–8,
+with 17–24 during the speculative explicit runs). Logs record the load; values
 should be read mainly as **relative comparisons** between configurations
 measured in the same window. For a clean reproduction: stop external load, let
 the model stay in page cache, run several counterbalanced cycles, and report

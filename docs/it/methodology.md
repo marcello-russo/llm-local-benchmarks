@@ -37,20 +37,38 @@ stabile entro i vincoli di memoria e temperatura.
    - confronti A/B controbilanciati (ordine invertito tra i cicli) per thread,
      flag e spin setting.
 4. **Test GPU**: build CUDA standard, `--gpus all`, stessi parametri di
-   contesto/KV/thread/ubatch, variando solo `-ngl 0/4/8/10/12`. La prima run
-   dopo il caricamento è "fredda" (paginazione del modello dal disco); la
-   seconda è "calda". Il confronto principale usa le run calde.
-5. **Raccolta**: `loadavg`, RAM container (`docker stats`), VRAM/utilità/temp
-   (`nvidia-smi`), eventuali errori del server.
+   contesto/KV/thread/ubatch.
+   - 17/12/2026: variando solo `-ngl 0/4/8/10/12`. La prima run dopo il
+     caricamento è "fredda" (paginazione del modello dal disco); la seconda è
+     "calda". Il confronto principale usa le run calde.
+   - 18/12/2026: **offload MoE-aware** con `-ngl 99 -cmoe` (esperti in CPU,
+     attenzione/KV su GPU), `-ncmoe 46/44/43` (layer esperti su GPU),
+     `--load-mode none`, e CUDA `-ngl 0` come riferimento nella stessa build.
+     Run fredde e calde registrate separatamente (`BENCH_RUNS=3`).
+5. **Esperimenti CPU (18/12/2026, `ik_llama.cpp`)**:
+   - flag di produzione come baseline, 5 run intercalate;
+   - sweep `-ser` con coppie di argomenti `6,0.5`, `6,0.8`, `6,1`, `4,1`,
+     `8,1`, `2,1` (2 run ciascuno; `-ser` da solo consumava `--host` e
+     falliva);
+   - speculative decoding con draft `Qwen3-0.6B-Q8_0.gguf` da
+     `https://huggingface.co/Qwen/Qwen3-0.6B-GGUF` (610 MiB, SHA256
+     `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`):
+     `-md` da solo non si attivava con ik build `3fb19c5`; serviva
+     `--spec-type draft:n_max=4`; una diagnostica su server diretto più due
+     run esplicite sotto picco di load.
+6. **Raccolta**: `loadavg` (ora stampato per run dai lanciatori), RAM container
+   (`docker stats`), VRAM/utilità/temp (`nvidia-smi`), errori del server e
+   tempi della richiesta dalla risposta del server.
 
 ## Perché i numeri assoluti variano
 
 La macchina non era dedicata: durante le finestre di test giravano altri
-processi (load average tipicamente 6–16, in un caso fino a 88). I log riportano
-il carico; i valori vanno letti soprattutto come confronto **relativo** tra
-configurazioni misurate nella stessa finestra. Per una replica pulita:
-fermare carichi esterni, lasciare il modello in page cache, ripetere più cicli
-contro-bilanciati e riportare mediana e dispersione.
+processi (load average tipicamente 6–16, in un caso fino a 88; finestre del
+18/12/2026 per lo più ~3–8, con 17–24 durante le run esplicite speculative).
+I log riportano il carico; i valori vanno letti soprattutto come confronto
+**relativo** tra configurazioni misurate nella stessa finestra. Per una
+replica pulita: fermare carichi esterni, lasciare il modello in page cache,
+ripetere più cicli contro-bilanciati e riportare mediana e dispersione.
 
 ## Cosa non è coperto da questi benchmark
 

@@ -6,9 +6,15 @@ This repository collects the benchmarks, raw logs and scripts used to size and
 tune a local 30B LLM (MoE) on a laptop with 30 GiB RAM and a 4 GB GPU, without
 cloud APIs.
 
-**Main result:** the model runs well and is faster in **CPU-only** mode with
-`ik_llama.cpp`; partial offload on the 4 GB GPU brings no benefit, and more
-than 10 layers do not fit in VRAM.
+**Main result:** the model runs well in **CPU-only** mode with `ik_llama.cpp`,
+which remains the production configuration. Standard layer offload (`-ngl`)
+on the 4 GB GPU brings no benefit, and more than 10 layers do not fit in
+VRAM. A 2026-12-18 test of **MoE-aware offload** (`-ngl 99 -cmoe`, experts
+kept on CPU, attention/KV on GPU) used ~2.7 GiB VRAM and improved prefill
+(~128–135 vs ~60–67 t/s) and warm decode (~9.4–10.5 vs ~8.4–8.7 t/s) on the
+shared laptop. It is a promising candidate, **not yet adopted in production**.
+`-ser` and CPU speculative decoding showed no reliable gain; partial expert
+offload (`-ncmoe 44/43`) goes OOM and `-ncmoe 46` is slower.
 
 ## Setup at a glance
 
@@ -28,11 +34,12 @@ than 10 layers do not fit in VRAM.
 
 - `docs/en/` and `docs/it/` — hardware, methodology, detailed results,
   limitations, OpenCode agent integration (English and Italian).
-- `results/benchmarks.csv` — parsed data (73 rows) with load, RAM, VRAM,
+- `results/benchmarks.csv` — parsed data (110 rows) with load, RAM, VRAM,
   prefill, decode and notes.
-- `results/raw/` — original logs from 2026-12-17, including CUDA server logs.
+- `results/raw/` — original logs from 2026-12-17 and 2026-12-18, including
+  CUDA server logs.
 - `results/gpu-offload.csv` and `results/gpu-offload.svg` — GPU-focused data
-  and chart.
+  (standard layer offload and MoE-aware offload) and chart.
 - `bench/` — benchmark client, CPU/GPU launchers, fingerprint and summary
   scripts; original sweep scripts under `bench/legacy/`.
 - `configs/` — production server flags and OpenCode agent prompt.
@@ -42,7 +49,11 @@ than 10 layers do not fit in VRAM.
 
 | Decision | Evidence |
 |---|---|
-| **CPU-only (`-ngl 0`)** | With the GPU: `-ngl 10` uses 3.3 GiB VRAM and reaches ~5.4–6.0 t/s (warm runs) vs 6.28 t/s for the CPU-only `ik` server in the same period; `-ngl 12` goes OOM (`cudaMalloc failed`). |
+| **CPU-only (`-ngl 0`)** | Production `ik` server: new same-window 18/12 baseline median 8.45 t/s (5 runs, 7.22–9.12) and 6.28 t/s on 17/12. Remains the production configuration. |
+| **Standard layer offload (`-ngl 4/8/10/12`)** | With the GPU: `-ngl 10` uses 3.3 GiB VRAM and reaches ~5.4–6.0 t/s (17/12 warm runs) vs CUDA `-ngl 0` ~4.3–5.3/5.77; `-ngl 12` goes OOM (`cudaMalloc failed`). |
+| **MoE-aware offload (`-ngl 99 -cmoe`)** | 18/12: ~2,731 MiB VRAM; warm decode 9.03/7.62 and repeat 9.84/10.50; prefill ~128–135 t/s vs `ik` ~60–67. `-ncmoe 46` (2 expert layers on GPU) slower (8.28/7.90); `-ncmoe 44/43` OOM; `--load-mode none` ~13.1 GiB RAM with no clear gain. Candidate only, **not adopted**. |
+| **`-ser` expert reduction** | 18/12 `ik` CPU-only: settings `6,0.5` / `6,0.8` / `6,1` / `4,1` / `8,1` / `2,1` gave medians 7.68–9.68 t/s vs baseline 8.45, non-monotonic and overlapping → no reliable gain; quality not assessed. |
+| **Speculative decoding** | Qwen3-0.6B-Q8 draft (`--spec-type draft:n_max=4`): 100% acceptance (49/49) on the repetitive benchmark still gave 7.13 t/s vs ~8.4–9.0 same-window baseline; draft CPU cost 5.5 s. Runs under load spike 17–24 not comparable; not adopted. |
 | **6 physical threads (`-t 6`)** | 8/10/12 threads bring no gain and 12 threads increase temperature/contention; `-t 6` remains the stable choice. |
 | **`-ub 1024`** | Faster prefill (~57 → ~64 t/s combining sweeps) with the same RAM; decode essentially unchanged. |
 | **`-cram 2048`** | Avoids saturating swap with the prompt cache (swap dropped from ~16 to ~6–7 GiB in the operational test). |
@@ -70,20 +81,32 @@ BENCH_LOG_DIR="$PWD/results/raw" bench/bench_cuda_gpu.sh cuda-ngl0 -ngl 0 \
 BENCH_LOG_DIR="$PWD/results/raw" bench/bench_cuda_gpu.sh cuda-ngl8 -ngl 8 \
   | tee results/raw/cuda-ngl8.log
 
+# 3b) Candidate MoE-aware offload (experts on CPU, attention/KV on GPU)
+BENCH_LOG_DIR="$PWD/results/raw" BENCH_RUNS=3 \
+  bench/bench_cuda_gpu.sh cuda-cmoe -ngl 99 -cmoe \
+  | tee results/raw/cuda-cmoe.log
+
 # 4) Summarize CSV data
 python3 bench/summarize.py
 ```
 
 Launchers and fingerprint accept: `AI_ROOT`, `MODEL_FILE`, `IK_DIR`,
 `LLM_IMAGE`, `BENCH_PORT`, `BENCH_LOG_DIR`, `BENCH_RUNS`,
-`BENCH_BASE_FLAGS`. Logs and CSVs in this repo were measured on 2026-12-17.
+`BENCH_BASE_FLAGS`. Logs and CSVs in this repo were measured on 2026-12-17
+and 2026-12-18.
 
 ## Context and caveats
 
 - Numbers come from a **laptop shared with other processes** (load average
-  often 6–16 during tests): absolute values are lower than on a quiet machine
+  often 6–16 during tests; 18/12 GPU/SER windows mostly ~3–8, speculative
+  explicit runs hit 17–24): absolute values are lower than on a quiet machine
   and should be read as configuration comparisons within the same window, not
   as absolute records.
+- The MoE-aware offload result is promising but was measured under shared
+  load and has **not** been promoted to the production service; `-ser` and
+  speculative decoding were tested and not adopted. The Qwen3-0.6B draft is
+  not included in the repo (Hugging Face URL and SHA256 in
+  [`docs/en/results.md`](docs/en/results.md)).
 - The CPU was capped at 70% (`intel_pstate/max_perf_pct = 70`, ~3.3 GHz) to
   avoid thermal throttling (~90–95 °C at 100%).
 - Model weights are not included (12.6 GB): use the same file and verify the

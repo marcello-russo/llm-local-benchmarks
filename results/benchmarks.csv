@@ -72,3 +72,40 @@ date,experiment,config,run,load_avg_1m,mem_gib,mem_total_gib,vram_mib,temp_c,fre
 2026-12-17,gpu-offload,cuda-ngl10-repeat,2,,2.386,30.98,3283,,,917,64,21.92,89.87,5.38,warm run,results/raw/2026-12-17-gpu-ngl10b.log
 2026-12-17,gpu-offload,cuda-ngl12,1,,,,,,,,,,,,START_FAIL: cudaMalloc failed (344392448-byte CUDA0 buffer); VRAM 4096 MiB,results/raw/2026-12-17-gpu-ngl12.log
 2026-12-17,gpu-offload,ik-cpu-prod,1,11.26,14.23,30.98,,,,917,64,28.07,51.35,6.28,"production ik CPU-only, -ub 1024 -cram 2048; no GPU offload",results/raw/2026-12-17-gpu-ik-current.log
+2026-12-18,gpu-moe-offload,cuda-ngl0,1,,3.122,30.98,417,,,917,64,77.57,14.92,3.91,cold first run; standard -ngl 0; session load 3.3-5.0,results/raw/2026-12-18-gpu-cuda-ngl0.log
+2026-12-18,gpu-moe-offload,cuda-ngl0,2,,3.122,30.98,417,,,917,64,18.14,127.29,5.77,warm run; session load 3.3-5.0,results/raw/2026-12-18-gpu-cuda-ngl0.log
+2026-12-18,gpu-moe-offload,cuda-ngl0,3,,3.122,30.98,417,,,917,64,18.2,126.23,5.77,"warm run; after-load RAM 3.444 GiB, VRAM 475 MiB",results/raw/2026-12-18-gpu-cuda-ngl0.log
+2026-12-18,gpu-moe-offload,cuda-cmoe-ngl99,1,,5.231,30.98,2731,,,917,64,84.27,13.33,4.08,cold first run; -ngl 99 -cmoe; session load ~4.7 at start,results/raw/2026-12-18-gpu-cuda-cmoe-ngl99.log
+2026-12-18,gpu-moe-offload,cuda-cmoe-ngl99,2,,5.231,30.98,2731,,,917,64,14.1,129.1,9.03,warm run; -ngl 99 -cmoe,results/raw/2026-12-18-gpu-cuda-cmoe-ngl99.log
+2026-12-18,gpu-moe-offload,cuda-cmoe-ngl99,3,,5.231,30.98,2731,,,917,64,15.34,130.03,7.62,"warm run; after-load RAM 2.302 GiB, VRAM 2779 MiB",results/raw/2026-12-18-gpu-cuda-cmoe-ngl99.log
+2026-12-18,gpu-moe-offload,cuda-cmoe-ngl99-r2,1,,1.192,30.98,2731,,,917,64,68.21,16.43,5.09,cold first run; repeat; session load ~4.96 at start,results/raw/2026-12-18-gpu-cuda-cmoe-ngl99-r2.log
+2026-12-18,gpu-moe-offload,cuda-cmoe-ngl99-r2,2,,1.192,30.98,2731,,,917,64,13.53,128.99,9.84,warm run,results/raw/2026-12-18-gpu-cuda-cmoe-ngl99-r2.log
+2026-12-18,gpu-moe-offload,cuda-cmoe-ngl99-r2,3,,1.192,30.98,2731,,,917,64,13.16,128.31,10.5,"warm run; after-load RAM 1.206 GiB, VRAM 2773 MiB",results/raw/2026-12-18-gpu-cuda-cmoe-ngl99-r2.log
+2026-12-18,gpu-moe-offload,cuda-cmoe-ngl99-lmnone,1,,13.1,30.98,2755,,,917,64,67.84,16.59,5.02,cold first run; --load-mode none; 13.1 GiB container RAM,results/raw/2026-12-18-gpu-cuda-cmoe-ngl99-lmnone.log
+2026-12-18,gpu-moe-offload,cuda-cmoe-ngl99-lmnone,2,,13.1,30.98,2755,,,917,64,12.67,135.27,10.72,warm run; --load-mode none,results/raw/2026-12-18-gpu-cuda-cmoe-ngl99-lmnone.log
+2026-12-18,gpu-moe-offload,cuda-cmoe-ngl99-lmnone,3,,13.1,30.98,2755,,,917,64,12.96,135.57,10.19,"warm run; after-load RAM 13.11 GiB, VRAM 2809 MiB",results/raw/2026-12-18-gpu-cuda-cmoe-ngl99-lmnone.log
+2026-12-18,gpu-moe-offload,cuda-cmoe-ncmoe46,1,,4.054,30.98,3225,,,917,64,84.59,13.05,4.41,cold first run; -ngl 99 -ncmoe 46 (2 expert layers on GPU); session load 4.8-6.2,results/raw/2026-12-18-gpu-cuda-cmoe-ncmoe46.log
+2026-12-18,gpu-moe-offload,cuda-cmoe-ncmoe46,2,,4.054,30.98,3225,,,917,64,14.83,127.26,8.28,warm run; slower than -cmoe,results/raw/2026-12-18-gpu-cuda-cmoe-ncmoe46.log
+2026-12-18,gpu-moe-offload,cuda-cmoe-ncmoe46,3,,4.054,30.98,3225,,,917,64,15.25,126.32,7.9,"warm run; after-load RAM 4.566 GiB, VRAM 3273 MiB",results/raw/2026-12-18-gpu-cuda-cmoe-ncmoe46.log
+2026-12-18,gpu-moe-offload,cuda-cmoe-ncmoe44,1,,,30.98,4096,,,,,,,,START_FAIL: -ngl 99 -ncmoe 44; CUDA error out of memory in ggml_cuda_graph_launch_chunk/cudaGraphInstantiate,results/raw/2026-12-18-gpu-cuda-cmoe-ncmoe44.log
+2026-12-18,gpu-moe-offload,cuda-cmoe-ncmoe43,1,,,30.98,4096,,,,,,,,START_FAIL: -ngl 99 -ncmoe 43; cudaMalloc failed allocating 292.02 MiB (compute pp buffers),results/raw/2026-12-18-gpu-cuda-cmoe-ncmoe43.log
+2026-12-18,ik-baseline,ik-base,1,4.50,14.29,30.98,0,,,917,64,21.47,65.09,8.68,ik CPU-only production flags (+ -ub 1024 -cram 2048),results/raw/2026-12-18-ik-base.log
+2026-12-18,ik-baseline,ik-base,2,5.34,14.29,30.98,0,,,917,64,21.64,65.22,8.44,ik CPU-only production flags (+ -ub 1024 -cram 2048),results/raw/2026-12-18-ik-base.log
+2026-12-18,ik-baseline,ik-base,3,8.09,14.29,30.98,0,,,917,64,24.08,60.27,7.22,ik CPU-only production flags (+ -ub 1024 -cram 2048),results/raw/2026-12-18-ik-base.log
+2026-12-18,ik-baseline,ik-base,4,7.45,14.29,30.98,0,,,917,64,22.39,61.91,8.45,ik CPU-only production flags (+ -ub 1024 -cram 2048),results/raw/2026-12-18-ik-base2.log
+2026-12-18,ik-baseline,ik-base,5,7.57,14.29,30.98,0,,,917,64,20.73,66.9,9.12,ik CPU-only production flags (+ -ub 1024 -cram 2048),results/raw/2026-12-18-ik-base2.log
+2026-12-18,ser,ik-ser-6-0.5,1,5.52,14.29,30.98,0,,,917,64,26.78,51.93,7.02,"-ser 6,0.5; CPU-only",results/raw/2026-12-18-ik-ser-a.log
+2026-12-18,ser,ik-ser-6-0.5,2,8.03,14.29,30.98,0,,,917,64,23.01,59.8,8.34,"-ser 6,0.5; CPU-only",results/raw/2026-12-18-ik-ser-a.log
+2026-12-18,ser,ik-ser-6-0.8,1,7.38,14.29,30.98,0,,,917,64,23.15,59.69,8.22,"-ser 6,0.8; CPU-only",results/raw/2026-12-18-ik-ser-b.log
+2026-12-18,ser,ik-ser-6-0.8,2,8.09,14.29,30.98,0,,,917,64,20.93,67.0,8.83,"-ser 6,0.8; CPU-only",results/raw/2026-12-18-ik-ser-b.log
+2026-12-18,ser,ik-ser-6-1,1,7.00,14.29,30.98,0,,,917,64,20.26,67.24,9.67,"-ser 6,1; CPU-only",results/raw/2026-12-18-ik-ser-c.log
+2026-12-18,ser,ik-ser-6-1,2,6.93,14.29,30.98,0,,,917,64,19.52,71.07,9.67,"-ser 6,1; CPU-only",results/raw/2026-12-18-ik-ser-c.log
+2026-12-18,ser,ik-ser-4-1,1,6.57,14.29,30.98,0,,,917,64,19.79,69.87,9.61,"-ser 4,1; CPU-only",results/raw/2026-12-18-ik-ser-d.log
+2026-12-18,ser,ik-ser-4-1,2,7.06,14.29,30.98,0,,,917,64,19.75,69.54,9.75,"-ser 4,1; CPU-only",results/raw/2026-12-18-ik-ser-d.log
+2026-12-18,ser,ik-ser-8-1,1,5.87,14.29,30.98,0,,,917,64,19.78,70.62,9.43,"-ser 8,1; CPU-only",results/raw/2026-12-18-ik-ser-e.log
+2026-12-18,ser,ik-ser-8-1,2,6.27,14.29,30.98,0,,,917,64,22.27,61.97,8.57,"-ser 8,1; CPU-only",results/raw/2026-12-18-ik-ser-e.log
+2026-12-18,ser,ik-ser-2-1,1,6.38,14.29,30.98,0,,,917,64,21.07,67.88,8.46,"-ser 2,1; CPU-only",results/raw/2026-12-18-ik-ser-f.log
+2026-12-18,ser,ik-ser-2-1,2,7.05,14.29,30.98,0,,,917,64,21.7,63.66,8.77,"-ser 2,1; CPU-only",results/raw/2026-12-18-ik-ser-f.log
+2026-12-18,speculative,ik-draft-qwen3-0.6b-q8-diagnostic,1,,,30.98,0,,,917,64,27.54,49.43,7.13,"direct-server diagnostic, load not recorded (~moderate); acceptance 49/49 (100%); draft CPU cost 5.5 s; slower than same-window baseline (~8.7-9.4)",results/raw/2026-12-18-ik-speculative-diagnostic.log
+2026-12-18,speculative,ik-draft-qwen3-0.6b-q8,1,16.67,16.82,30.98,0,,,917,64,46.18,34.91,3.22,load spike 17-24; --spec-type draft:n_max=4 -md Qwen3-0.6B-Q8_0 (610 MiB); not comparable to baseline,results/raw/2026-12-18-ik-speculative-explicit.log
+2026-12-18,speculative,ik-draft-qwen3-0.6b-q8,2,18.85,16.81,30.98,0,,,917,64,55.12,27.92,2.87,load spike 17-24; --spec-type draft:n_max=4; not comparable,results/raw/2026-12-18-ik-speculative-explicit.log

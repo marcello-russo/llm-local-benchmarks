@@ -22,6 +22,7 @@ IK_DIR="${IK_DIR:-$AI_ROOT/bin/ik}"
 LLM_IMAGE="${LLM_IMAGE:-ghcr.io/ggml-org/llama.cpp:full-cuda@sha256:ddaf345ef68261a997532b344ba4dd06c4705c90d2afd4c19d3946a10a4e4461}"
 PORT="${BENCH_PORT:-18081}"
 LOG_DIR="${BENCH_LOG_DIR:-${TMPDIR:-/tmp}}"
+RUNS="${BENCH_RUNS:-1}"
 NAME="${1:?usage: bench_ik_cpu.sh NAME [extra llama-server flags...]}"
 shift
 BASE_FLAGS=(-ngl 0 -c 32768 -ctk q8_0 -ctv q8_0 -t 6 --parallel 1 --jinja -rtr)
@@ -66,6 +67,8 @@ if [ "$ok" != 1 ]; then
 fi
 
 mem="$(docker stats --no-stream --format '{{.MemUsage}}' ai-bench 2>/dev/null | tr -d ' ' || true)"
-printf '%s load=%s mem=%s ' "$NAME" "$(cut -d' ' -f1 /proc/loadavg)" "$mem"
-MODEL="/models/${MODEL_BASENAME}" LD_LIBRARY_PATH= BASE="http://127.0.0.1:${PORT}" \
-  python3 "$SCRIPT_DIR/bench30.py" || true
+for run in $(seq 1 "$RUNS"); do
+  printf '%s run%s load=%s mem=%s ' "$NAME" "$run" "$(cut -d' ' -f1 /proc/loadavg)" "$mem"
+  MODEL="/models/${MODEL_BASENAME}" LD_LIBRARY_PATH= BASE="http://127.0.0.1:${PORT}" \
+    python3 "$SCRIPT_DIR/bench30.py" || true
+done

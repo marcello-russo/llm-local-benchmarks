@@ -16,6 +16,12 @@
   (`-ngl 0` vs `-ngl N`) e contro `ik` come riferimento di produzione.
 - I test GPU del 17/12 hanno una sola sessione per configurazione (due run,
   fredda/calda); `-ngl 0` e `-ngl 10` sono stati ripetuti due volte.
+- Le finestre GPU/SER del 18/12 avevano load per lo più ~3–8, ma le run
+  esplicite di speculative decoding hanno subito picchi di load 17–24 e la
+  diagnostica del draft non ha registrato il load; `-ser` ha solo 2 run per
+  setting e la qualità dell'output non è stata valutata.
+- `-cmoe` è stato provato solo su richieste brevi di benchmark, non su
+  sessioni lunghe dell'agente OpenCode; non è la configurazione di produzione.
 
 ## Dati senza log grezzo
 
@@ -45,6 +51,11 @@ rifatti con l'harness:
 ## Riproducibilità
 
 - Il modello non è ridistribuito: servono lo stesso GGUF e lo stesso SHA256.
+- Nemmeno il draft Qwen3-0.6B usato nel test di speculative decoding è
+  incluso; era `Qwen3-0.6B-Q8_0.gguf` da
+  <https://huggingface.co/Qwen/Qwen3-0.6B-GGUF> (610 MiB, SHA256
+  `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`) ed è
+  stato rimosso dopo il test.
 - Fissare l'immagine Docker al digest e `ik_llama.cpp` alla build `3fb19c5`;
   versioni diverse possono cambiare i kernel CPU.
 - `bench/bench30.py` usa `cache_prompt: false` e richiesta di 64 token; non

@@ -1,0 +1,29 @@
+0.00.684.442 I srv  llama_server: initializing ...
+0.00.684.463 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.687.038 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.688.966 I srv    load_model: loading model '/models/Huihui-Qwen3-30B-A3B-Instruct-2507-abliterated.i1-IQ3_M.gguf'
+0.01.233.566 W common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 99, abort
+0.01.357.814 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.420.990 W llama_model_loader: tensor overrides to CPU are used with mmap enabled - consider using --load-mode none for better performance
+0.17.243.071 I cmn          init: llama threadpool init, n_threads = 6
+/app/ggml/src/ggml-cuda/ggml-cuda.cu:115: CUDA error
+2.01.080.711 E CUDA error: out of memory
+2.01.080.715 E   current device: 0, in function ggml_cuda_graph_launch_chunk at /app/ggml/src/ggml-cuda/ggml-cuda.cu:2646
+2.01.080.715 E   cudaGraphInstantiate(&graph->instances[idx].handle, cuda_graph, nullptr, nullptr, 0)
+/app/libggml-base.so.1(+0x195a6)[0x7c3ae4df75a6]
+/app/libggml-base.so.1(+0x19a2a)[0x7c3ae4df7a2a]
+/app/libggml-base.so.1(ggml_abort+0x15b)[0x7c3ae4df7c0b]
+/app/libggml-cuda.so(_Z15ggml_cuda_errorPKcS0_S0_iS0_+0xb5)[0x7c3acdcf7ab5]
+/app/libggml-cuda.so(+0x2dc745)[0x7c3acdcfe745]
+/app/libggml-cuda.so(+0x2e41a4)[0x7c3acdd061a4]
+/app/libggml-base.so.1(ggml_backend_sched_graph_compute_async+0x7e7)[0x7c3ae4e1a187]
+/app/libllama.so.1(_ZN13llama_context13graph_computeEP11ggml_cgraphb+0x10d)[0x7c3ae5179f1d]
+/app/libllama.so.1(_ZN13llama_context14process_ubatchERK12llama_ubatch14llm_graph_typeP22llama_memory_context_iR11ggml_status+0x11b)[0x7c3ae517cffb]
+/app/libllama.so.1(_ZN13llama_context6decodeERK15llama_batch_ext+0x8fc)[0x7c3ae5188e3c]
+/app/libllama-common.so.1(_Z25common_context_can_seq_rmP13llama_context+0x112)[0x7c3ae5a49072]
+/app/libllama-server-impl.so(_ZN19server_context_impl10load_modelER13common_params+0xe3c)[0x7c3ae643b3fc]
+/app/libllama-server-impl.so(+0x133775)[0x7c3ae6330775]
+/app/libllama-server-impl.so(_Z12llama_serveriPPc+0x140)[0x7c3ae63317d0]
+/lib/x86_64-linux-gnu/libc.so.6(+0x2a1ca)[0x7c3ae5d611ca]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x8b)[0x7c3ae5d6128b]
+/app/llama-server(+0x1355)[0x5602271a3355]

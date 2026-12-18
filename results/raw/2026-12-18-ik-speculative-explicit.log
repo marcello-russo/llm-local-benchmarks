@@ -1,0 +1,2 @@
+ik-spd-explicit-1 load=16.67 mem=16.82GiB/30.98GiB {"wall": 46.18, "prompt_n": 917, "pp_tps": 34.91, "gen_n": 64, "tg_tps": 3.22, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+ik-spd-explicit-2 load=18.85 mem=16.81GiB/30.98GiB {"wall": 55.12, "prompt_n": 917, "pp_tps": 27.92, "gen_n": 64, "tg_tps": 2.87, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
