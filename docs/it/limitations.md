@@ -1,3 +1,5 @@
+[English](../en/limitations.md) | Italiano
+
 # Limiti e provenienza dei dati
 
 ## Rumore sperimentale

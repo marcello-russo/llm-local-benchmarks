@@ -1,3 +1,5 @@
+[English](../en/hardware.md) | Italiano
+
 # Hardware e software
 
 Fingerprint rilevato il **17/12/2026** sulla macchina dei benchmark.

@@ -1,3 +1,5 @@
+[English](../en/agent-integration.md) | Italiano
+
 # Integrazione agente (OpenCode)
 
 Il modello locale è usato come agente in OpenCode, con provider locale

@@ -1,3 +1,5 @@
+[English](../en/results.md) | Italiano
+
 # Risultati
 
 Tutti i valori sono in token/s. `pp` = prefill/prompt processing, `tg` =
@@ -117,4 +119,4 @@ Confronti tra quantizzazioni:
 
 ## 6. Grafico
 
-![Decode e VRAM per configurazione GPU](../results/gpu-offload.svg)
+![Decode e VRAM per configurazione GPU](../../results/gpu-offload.svg)

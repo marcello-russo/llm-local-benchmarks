@@ -1,101 +1,106 @@
-# LLM locale 30B su CPU: benchmark e configurazione riproducibile
+English | [Italiano](README.it.md)
 
-Questo repository raccoglie i benchmark, i log grezzi e gli script usati per
-dimensionare e ottimizzare un modello LLM locale da 30B (MoE) su un laptop con
-30 GiB di RAM e una GPU da 4 GB, senza API cloud.
+# Local 30B LLM on CPU: reproducible benchmarks and configuration
 
-**Risultato principale:** il modello gira bene ed è più veloce in **CPU-only**
-con `ik_llama.cpp`; l'offload parziale sulla GPU da 4 GB non porta benefici e
-oltre 10 layer non entra in VRAM.
+This repository collects the benchmarks, raw logs and scripts used to size and
+tune a local 30B LLM (MoE) on a laptop with 30 GiB RAM and a 4 GB GPU, without
+cloud APIs.
 
-## Setup in breve
+**Main result:** the model runs well and is faster in **CPU-only** mode with
+`ik_llama.cpp`; partial offload on the 4 GB GPU brings no benefit, and more
+than 10 layers do not fit in VRAM.
 
-| Voce | Valore |
+## Setup at a glance
+
+| Item | Value |
 |---|---|
-| Modello | `Huihui-Qwen3-30B-A3B-Instruct-2507-abliterated.i1-IQ3_M.gguf` (Qwen3-30B-A3B, MoE ~3B attivi, IQ3_M imatrix) |
-| Dimensione pesi | 12,6 GB (`sha256 490dd4f563fd052179025c5aad16229831263b2f2c0fbbe815361905403b4f7a`) |
-| Contesto | 32 768 token, KV cache `q8_0` (~1,7 GB) |
-| Macchina | Dell Precision 5540, Intel i7-9850H (6 core / 12 thread), 30 GiB RAM visibili, Pop!_OS 24.04 |
+| Model | `Huihui-Qwen3-30B-A3B-Instruct-2507-abliterated.i1-IQ3_M.gguf` (Qwen3-30B-A3B, ~3B active MoE, IQ3_M imatrix) |
+| Weight size | 12.6 GB (`sha256 490dd4f563fd052179025c5aad16229831263b2f2c0fbbe815361905403b4f7a`) |
+| Context | 32,768 tokens, KV cache `q8_0` (~1.7 GB) |
+| Machine | Dell Precision 5540, Intel i7-9850H (6 cores / 12 threads), 30 GiB visible RAM, Pop!_OS 24.04 |
 | GPU | NVIDIA Quadro T2000 Mobile / Max-Q, 4 GB VRAM |
-| Runtime produzione | `ik_llama.cpp` build `3fb19c5`, CPU-only, container Docker |
-| Throughput tipico | prefill ~50–65 token/s, decode ~6–10 token/s (finestra stabile ~8–10) |
-| RAM container | ~14,3 GiB (picco 14,29 GiB nei log) |
-| Costo API | 0 |
+| Production runtime | `ik_llama.cpp` build `3fb19c5`, CPU-only, Docker container |
+| Typical throughput | prefill ~50–65 tokens/s, decode ~6–10 tokens/s (stable window ~8–10) |
+| Container RAM | ~14.3 GiB (peak 14.29 GiB in logs) |
+| API cost | 0 |
 
-## Cosa mostra il repo
+## What this repo contains
 
-- `docs/hardware.md` — fingerprint completo di CPU, RAM, GPU, OS, driver, versioni.
-- `docs/methodology.md` — prompt di benchmark, metriche, protocollo, rumore.
-- `docs/results.md` — tabelle dei benchmark: thread, flag, ubatch, GPU offload, qualità.
-- `docs/limitations.md` — limiti, outlier, dati storici senza log grezzo.
-- `docs/agent-integration.md` — integrazione OpenCode, tool calling e misure anti-loop.
-- `results/benchmarks.csv` — dati parsati (73 righe) con carico, RAM, VRAM, metriche.
-- `results/raw/` — log originali del 17/12/2026, inclusi i log del server.
-- `bench/` — client, lanciatori CPU/GPU, fingerprint e riassunto.
-- `configs/` — configurazione produzione del server e prompt agente.
+- `docs/en/` and `docs/it/` — hardware, methodology, detailed results,
+  limitations, OpenCode agent integration (English and Italian).
+- `results/benchmarks.csv` — parsed data (73 rows) with load, RAM, VRAM,
+  prefill, decode and notes.
+- `results/raw/` — original logs from 2026-12-17, including CUDA server logs.
+- `results/gpu-offload.csv` and `results/gpu-offload.svg` — GPU-focused data
+  and chart.
+- `bench/` — benchmark client, CPU/GPU launchers, fingerprint and summary
+  scripts; original sweep scripts under `bench/legacy/`.
+- `configs/` — production server flags and OpenCode agent prompt.
+- License: MIT for code, CC-BY-4.0 for documentation and data.
 
-## Risultati chiave
+## Key results
 
-| Decisione | Evidenza |
+| Decision | Evidence |
 |---|---|
-| **CPU-only (`-ngl 0`)** | Con la GPU: `-ngl 10` usa 3,3 GiB di VRAM e fa ~5,4–6,0 t/s (run calde) contro 6,28 t/s del server `ik` CPU-only nello stesso periodo; `-ngl 12` va in OOM (`cudaMalloc failed`). |
-| **6 thread fisici (`-t 6`)** | Thread 8/10/12 non migliorano e a 12 thread aumentano temperatura/contesa; `-t 6` resta la scelta stabile. |
-| **`-ub 1024`** | Prefill più veloce (~57 → ~64 t/s combinando gli sweep) a parità di RAM; decode sostanzialmente invariato. |
-| **`-cram 2048`** | Evita di saturare la swap con la cache prompt (swap scesa da ~16 a ~6–7 GiB nel test operativo). |
-| **`-rtr`** | Repack CPU dei tensori di `ik_llama.cpp`; corretto solo in CPU-only. |
+| **CPU-only (`-ngl 0`)** | With the GPU: `-ngl 10` uses 3.3 GiB VRAM and reaches ~5.4–6.0 t/s (warm runs) vs 6.28 t/s for the CPU-only `ik` server in the same period; `-ngl 12` goes OOM (`cudaMalloc failed`). |
+| **6 physical threads (`-t 6`)** | 8/10/12 threads bring no gain and 12 threads increase temperature/contention; `-t 6` remains the stable choice. |
+| **`-ub 1024`** | Faster prefill (~57 → ~64 t/s combining sweeps) with the same RAM; decode essentially unchanged. |
+| **`-cram 2048`** | Avoids saturating swap with the prompt cache (swap dropped from ~16 to ~6–7 GiB in the operational test). |
+| **`-rtr`** | `ik_llama.cpp` CPU tensor repack; correct only in CPU-only setups. |
 
-Dettagli, eccezioni e outlier in [`docs/results.md`](docs/results.md).
+Details, exceptions and outliers in [`docs/en/results.md`](docs/en/results.md)
+([versione italiana](docs/it/results.md)).
 
-## Riprodurre i test
+## Reproduce the tests
 
-Requisiti: Docker, Python 3, il bootstrap/server `ik` (per i test CPU) oppure
-`nvidia-container-toolkit` (per i test GPU). Il modello non è nel repo.
+Requirements: Docker, Python 3, the `ik` server binary (CPU tests) or
+`nvidia-container-toolkit` (GPU tests). The model is not in the repo.
 
 ```sh
-# 1) Salva il fingerprint della macchina
+# 1) Save the machine fingerprint
 bench/fingerprint.sh > results/fingerprint.txt
 
-# 2) Baseline CPU con ik (porta temporanea 18081)
+# 2) CPU baseline with ik (temporary port 18081)
 BENCH_LOG_DIR="$PWD/results/raw" bench/bench_ik_cpu.sh ik-cpu \
   -ub 1024 -cram 2048 | tee results/raw/ik-cpu.log
 
-# 3) Test GPU CUDA build con offload parziale
+# 3) CUDA build with partial GPU offload
 BENCH_LOG_DIR="$PWD/results/raw" bench/bench_cuda_gpu.sh cuda-ngl0 -ngl 0 \
   | tee results/raw/cuda-ngl0.log
 BENCH_LOG_DIR="$PWD/results/raw" bench/bench_cuda_gpu.sh cuda-ngl8 -ngl 8 \
   | tee results/raw/cuda-ngl8.log
 
-# 4) Riassunto dei CSV
+# 4) Summarize CSV data
 python3 bench/summarize.py
 ```
 
-Variabili supportate da lanciatori e fingerprint: `AI_ROOT`, `MODEL_FILE`,
-`IK_DIR`, `LLM_IMAGE`, `BENCH_PORT`, `BENCH_LOG_DIR`, `BENCH_RUNS`,
-`BENCH_BASE_FLAGS`. I log e i CSV presenti qui sono quelli misurati il
-17/12/2026.
+Launchers and fingerprint accept: `AI_ROOT`, `MODEL_FILE`, `IK_DIR`,
+`LLM_IMAGE`, `BENCH_PORT`, `BENCH_LOG_DIR`, `BENCH_RUNS`,
+`BENCH_BASE_FLAGS`. Logs and CSVs in this repo were measured on 2026-12-17.
 
-## Contesto e caveat
+## Context and caveats
 
-- I numeri vengono da un **laptop condiviso con altri processi** (load average
-  spesso 6–16 durante i test): i valori assoluti sono più bassi di una macchina
-  silenziosa e vanno letti come confronto tra configurazioni nella stessa
-  finestra, non come record assoluto.
-- La CPU era limitata al 70% (`intel_pstate/max_perf_pct = 70`, ~3,3 GHz) per
-  evitare throttling termico (~90–95 °C al 100%).
-- I pesi del modello non sono inclusi (12,6 GB): usare lo stesso file e
-  verificare lo SHA256. Il modello è una variante *abliterated*; per un uso
-  pubblico del portfolio si può nominare come Qwen3-30B-A3B-Instruct-2507 IQ3_M.
-- Alcuni test storici citati nelle note (Q2_K/Q3_K_M, vecchio test GPU 7,3 vs
-  7,7 t/s) non hanno log grezzo nel repo: sono marcati come qualitativi/storici
-  in [`docs/limitations.md`](docs/limitations.md).
+- Numbers come from a **laptop shared with other processes** (load average
+  often 6–16 during tests): absolute values are lower than on a quiet machine
+  and should be read as configuration comparisons within the same window, not
+  as absolute records.
+- The CPU was capped at 70% (`intel_pstate/max_perf_pct = 70`, ~3.3 GHz) to
+  avoid thermal throttling (~90–95 °C at 100%).
+- Model weights are not included (12.6 GB): use the same file and verify the
+  SHA256. The model is an *abliterated* variant; for a public portfolio it can
+  be named Qwen3-30B-A3B-Instruct-2507 IQ3_M.
+- Some historical tests quoted in the notes (Q2_K/Q3_K_M, old GPU test 7.3 vs
+  7.7 t/s) have no raw logs in this repo: they are marked as
+  qualitative/historical in [`docs/en/limitations.md`](docs/en/limitations.md)
+  ([versione italiana](docs/it/limitations.md)).
 
-## Fonti
+## Sources
 
 - `ik_llama.cpp`: <https://github.com/ikawrakow/ik_llama.cpp>
 - `llama.cpp`: <https://github.com/ggml-org/llama.cpp>
-- Modello: `Huihui-Qwen3-30B-A3B-Instruct-2507-abliterated` (GGUF IQ3_M imatrix)
+- Model: `Huihui-Qwen3-30B-A3B-Instruct-2507-abliterated` (GGUF IQ3_M imatrix)
 
-## Licenza
+## License
 
-Codice e script: MIT ([`LICENSE`](LICENSE)). Documentazione, log e dati:
+Code and scripts: MIT ([`LICENSE`](LICENSE)). Documentation, logs and data:
 CC-BY-4.0 ([`LICENSE-DATA`](LICENSE-DATA)).

@@ -1,3 +1,5 @@
+[English](../en/methodology.md) | Italiano
+
 # Metodologia
 
 ## Obiettivo

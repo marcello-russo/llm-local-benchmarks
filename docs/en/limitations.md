@@ -1,0 +1,53 @@
+English | [Italiano](../it/limitations.md)
+
+# Limitations and data provenance
+
+## Experimental noise
+
+- The machine was shared with other processes (builds, containers, browsers,
+  tests): load average typically 6–16, occasionally much higher. Absolute
+  numbers are therefore lower than on a dedicated machine, and some individual
+  runs are outliers (e.g. `-t 12` round 2: 0.43 t/s at load 39.6).
+- Comparisons should be read as **relative within the same window**; where
+  possible, sweeps were counterbalanced by reversing order between cycles.
+- The standard CUDA build (`/app/llama-server` from the image) and
+  `ik_llama.cpp` have different CPU kernels: GPU comparisons are made within
+  the same build (`-ngl 0` vs `-ngl N`) and against `ik` as the production
+  reference.
+- GPU tests on 2026-12-17 have one session per configuration (two runs, cold/
+  warm); `-ngl 0` and `-ngl 10` were each repeated twice.
+
+## Data without raw logs
+
+These numbers are quoted from the original project but have no JSON log
+archived in this repo; they should be considered **historical/qualitative**
+until repeated with the harness:
+
+- earlier GPU offload comparison 7.3 vs 7.7 t/s;
+- speeds for Q2_K (~15.6 t/s), Q3_K_M (~9.0 t/s, prefill 32.5 vs 23.2 s for
+  1.4k tokens), early IQ3_M ~9 t/s;
+- functional quality tests (boxes, IBAN, LRU, time, tool calling);
+- swap measurement (16 → 6–7 GiB) and startup time (~10 s): operational
+  measurements, not repeated benchmarks.
+
+## Hardware limits
+
+- 30 GiB visible RAM on 32 GB: a ~15 GB model plus KV cache and other
+  workloads do not fit comfortably.
+- 4 GB GPU: the CUDA context alone takes ~417 MiB; the maximum usable offload
+  is ~10 layers, 12 go OOM.
+- CPU capped at 70% (~3.3 GHz) to contain temperatures (~90–95 °C at 100% with
+  throttling); `max_perf_pct` is configurable and must be recorded in every
+  reproduction.
+- Swap is zram (compressed RAM), not disk: swap numbers are not comparable
+  with SSD swap.
+
+## Reproducibility
+
+- The model is not redistributed: use the same GGUF and SHA256.
+- Pin the Docker image digest and `ik_llama.cpp` build `3fb19c5`; different
+  versions may change CPU kernels.
+- `bench/bench30.py` uses `cache_prompt: false` and a 64-token request; do not
+  use streaming or different prompts if comparing against these CSVs.
+- For a definitive publication, rerun the main sweeps on a quiet machine with
+  at least 3–5 repetitions per configuration and report median + spread.
