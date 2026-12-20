@@ -62,7 +62,15 @@ stabile entro i vincoli di memoria e temperatura.
    read+write, websearch, webfetch) più un prompt di completion da 3617 token;
    run di benchmark calde (`BENCH_RUNS=3`) e RAM/VRAM del container systemd.
    `ik` CPU-only resta come fallback esplicito (`LLM_ENGINE=cpu`).
-7. **Raccolta**: `loadavg` (ora stampato per run dai lanciatori), RAM container
+7. **Baseline pulita di produzione (20/12/2026)**: `llm-coder` è stato fermato
+   e gli stessi flag di produzione sono stati avviati in un container
+   temporaneo su `127.0.0.1:18081` in una finestra tranquilla (load pre-run
+   0,44, nessun container del modello attivo; restavano programmi desktop e
+   altri container). Sono state registrate una richiesta principale fredda,
+   quattro ripetizioni calde di `bench30.py` e un prompt di completion da 3617
+   token con load, RAM container, VRAM e temperatura; la produzione è stata
+   riavviata dopo (`/health` HTTP 200).
+8. **Raccolta**: `loadavg` (ora stampato per run dai lanciatori), RAM container
    (`docker stats`), VRAM/utilità/temp (`nvidia-smi`), errori del server e
    tempi della richiesta dalla risposta del server.
 
@@ -70,8 +78,10 @@ stabile entro i vincoli di memoria e temperatura.
 
 La macchina non era dedicata: durante le finestre di test giravano altri
 processi (load average tipicamente 6–16, in un caso fino a 88; finestre del
-18/12/2026 per lo più ~3–8, con 17–24 durante le run esplicite speculative).
-I log riportano il carico; i valori vanno letti soprattutto come confronto
+18/12/2026 per lo più ~3–8, con 17–24 durante le run esplicite speculative;
+la finestra pulita del 20/12/2026 è partita da load 0,44 ed è salita a
+1,35–3,03 durante avvio del container e benchmark). I log riportano il
+carico; i valori vanno letti soprattutto come confronto
 **relativo** tra configurazioni misurate nella stessa finestra. Per una
 replica pulita: fermare carichi esterni, lasciare il modello in page cache,
 ripetere più cicli contro-bilanciati e riportare mediana e dispersione.

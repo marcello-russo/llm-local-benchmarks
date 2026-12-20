@@ -17,10 +17,13 @@ CUDA llama.cpp, MoE-aware offload:
 -ub 1024 -cram 2048
 ```
 
-- Prefill ~130–133 t/s warm; decode ~11.25–11.33 t/s warm on production runs
-- ~2.8 GiB VRAM; container RAM ~1.2–7 GiB (weights page in lazily)
-- Startup ~90–160 s (weights loaded from disk); first request after startup
-  ~60–80 s, then cached and fast
+- Prefill ~130–133 t/s warm; decode ~10.8–11.5 t/s warm (2026-12-18
+  production 11.25–11.33; 2026-12-20 clean baseline 10.84–11.45); first main
+  request after startup cold 66.67 s (16.69/5.38 t/s)
+- ~2.7 GiB VRAM (2,731–2,789 MiB); container RAM ~1.2–7 GiB (1.8–2.5 GiB in
+  the clean baseline; weights page in lazily)
+- Startup ~94–160 s (128 s measured on 2026-12-20); first request after
+  startup ~60–82 s, then cached and fast
 - Context 32,768 tokens, API cost 0
 
 Fallback: CPU-only `ik_llama.cpp` (`LLM_ENGINE=cpu`):

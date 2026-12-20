@@ -27,6 +27,13 @@
   al limite di 28k di contesto; l'avvio è lento (~90–160 s) e la prima
   richiesta dopo l'avvio paga ~60–82 s di paginazione a freddo. Il server
   CPU-only `ik` resta disponibile come fallback (`LLM_ENGINE=cpu`).
+- Baseline pulita (20/12/2026): produzione fermata e stessi flag in un
+  container temporaneo in una finestra tranquilla (load pre-run 0,44, nessun
+  container del modello attivo); restavano attivi programmi desktop e altri
+  container e il load è salito a 1,35–3,03 durante avvio/benchmark. Fornisce
+  una prima richiesta principale fredda, quattro run calde e un prompt da 3617
+  token (non cicli controbilanciati), documentando il costo della prima
+  richiesta (66,67 s) più che un record su macchina completamente dedicata.
 
 ## Dati senza log grezzo
 

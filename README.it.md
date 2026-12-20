@@ -9,7 +9,7 @@ dimensionare e ottimizzare un modello LLM locale da 30B (MoE) su un laptop con
 **Risultato principale:** il modello di produzione gira con **offload
 MoE-aware** (`-ngl 99 -cmoe`: esperti in CPU, attenzione/KV su GPU) sulla
 build CUDA standard: ~2,7 GiB di VRAM, prefill ~128–135 vs ~60–67 t/s e decode
-a caldo ~9,4–11,3 vs ~8,4–8,7 t/s rispetto a `ik_llama.cpp` CPU-only sul
+a caldo ~9–11,5 vs ~8,4–8,7 t/s rispetto a `ik_llama.cpp` CPU-only sul
 laptop condiviso. Dopo la validazione con sessioni OpenCode reali (risposta in
 italiano, tool read/write, websearch, webfetch, nessun loop) è stato
 **adottato in produzione il 18/12/2026**; la configurazione CPU-only `ik`
@@ -53,7 +53,7 @@ esperti (`-ncmoe 44/43`) va in OOM e `-ncmoe 46` è più lento.
 |---|---|
 | **CPU-only (`-ngl 0`)** | Baseline 18/12 nella stessa finestra con `ik`: mediana 8,45 t/s (5 run, 7,22–9,12) e 6,28 t/s il 17/12. Ora fallback CPU (`LLM_ENGINE=cpu`); la produzione usa `-cmoe`. |
 | **Offload standard a layer (`-ngl 4/8/10/12`)** | Con la GPU: `-ngl 10` usa 3,3 GiB di VRAM e fa ~5,4–6,0 t/s (run calde 17/12) contro CUDA `-ngl 0` ~4,3–5,3/5,77; `-ngl 12` va in OOM (`cudaMalloc failed`). |
-| **Offload MoE-aware (`-ngl 99 -cmoe`)** | **Adottato in produzione il 18/12/2026** dopo validazione OpenCode. ~2.731–2.789 MiB VRAM; decode a caldo 9,03–11,46 t/s, prefill ~130–133 t/s; run calde in produzione 11,25–11,33 t/s, prompt 3617 token 133,60 t/s; RAM container ~1,2–7 GiB. `-ncmoe 46` più lento (8,28/7,90); `-ncmoe 44/43` OOM; `--load-mode none` ~13,1 GiB di RAM senza guadagno chiaro. |
+| **Offload MoE-aware (`-ngl 99 -cmoe`)** | **Adottato in produzione il 18/12/2026** dopo validazione OpenCode. ~2.731–2.789 MiB VRAM; decode a caldo 9,03–11,46 t/s, prefill ~130–133 t/s; run calde della baseline pulita del 20/12 10,84–11,45 t/s, prompt 3617 token 131,98 t/s (10,05 t/s decode), prima richiesta principale fredda 66,67 s; RAM container ~1,2–7 GiB. `-ncmoe 46` più lento (8,28/7,90); `-ncmoe 44/43` OOM; `--load-mode none` ~13,1 GiB di RAM senza guadagno chiaro. |
 | **`-ser` riduzione esperti** | 18/12 `ik` CPU-only: configurazioni `6,0.5` / `6,0.8` / `6,1` / `4,1` / `8,1` / `2,1` con mediane 7,68–9,68 t/s contro baseline 8,45, non monotone e sovrapposte → nessun guadagno affidabile; qualità non valutata. |
 | **Speculative decoding** | Draft Qwen3-0.6B-Q8 (`--spec-type draft:n_max=4`): accettazione 100% (49/49) sul benchmark ripetitivo e comunque 7,13 t/s contro baseline ~8,4–9,0 nella stessa finestra; costo draft in CPU 5,5 s. Run esplicite sotto picco di load 17–24 non confrontabili; non adottato. |
 | **6 thread fisici (`-t 6`)** | Thread 8/10/12 non migliorano e a 12 thread aumentano temperatura/contesa; `-t 6` resta la scelta stabile. |
@@ -95,7 +95,7 @@ python3 bench/summarize.py
 Variabili supportate da lanciatori e fingerprint: `AI_ROOT`, `MODEL_FILE`,
 `IK_DIR`, `LLM_IMAGE`, `BENCH_PORT`, `BENCH_LOG_DIR`, `BENCH_RUNS`,
 `BENCH_BASE_FLAGS`. I log e i CSV presenti qui sono quelli misurati il
-17/12/2026 e il 18/12/2026.
+17/12/2026, 18/12/2026 e 20/12/2026.
 
 ## Contesto e caveat
 

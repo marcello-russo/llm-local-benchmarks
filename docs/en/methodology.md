@@ -60,7 +60,14 @@ within memory and temperature constraints.
    websearch, webfetch) plus a 3617-token completion prompt; warm benchmark
    runs (`BENCH_RUNS=3`) and container RAM/VRAM from the systemd container.
    CPU-only `ik` retained as explicit fallback (`LLM_ENGINE=cpu`).
-7. **Collection**: `loadavg` (now printed per run by the launchers), container
+7. **Clean production baseline (2026-12-20)**: `llm-coder` was stopped and the
+   same production flags were launched in a temporary container on
+   `127.0.0.1:18081` during a quiet window (pre-run load 0.44, no model
+   container active; desktop apps and other containers remained). One cold
+   main request, four warm repetitions of `bench30.py` and a 3617-token
+   completion prompt were recorded with load, container RAM, VRAM and
+   temperature; production was restarted afterwards (`/health` HTTP 200).
+8. **Collection**: `loadavg` (now printed per run by the launchers), container
    RAM (`docker stats`), VRAM/utilisation/temperature (`nvidia-smi`), server
    errors, and request timings from the server response.
 
@@ -68,7 +75,9 @@ within memory and temperature constraints.
 
 The machine was not dedicated: other processes ran during test windows (load
 average typically 6–16, in one case up to 88; 2026-12-18 windows mostly ~3–8,
-with 17–24 during the speculative explicit runs). Logs record the load; values
+with 17–24 during the speculative explicit runs; the 2026-12-20 clean window
+started at load 0.44 and rose to 1.35–3.03 during container startup and the
+benchmark). Logs record the load; values
 should be read mainly as **relative comparisons** between configurations
 measured in the same window. For a clean reproduction: stop external load, let
 the model stay in page cache, run several counterbalanced cycles, and report

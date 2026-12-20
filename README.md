@@ -9,7 +9,7 @@ cloud APIs.
 **Main result:** the production model runs with **MoE-aware offload**
 (`-ngl 99 -cmoe`, experts kept on CPU, attention/KV on GPU) on the standard
 CUDA build: ~2.7 GiB VRAM, prefill ~128–135 vs ~60–67 t/s and warm decode
-~9.4–11.3 vs ~8.4–8.7 t/s for CPU-only `ik_llama.cpp` on the shared laptop.
+~9–11.5 vs ~8.4–8.7 t/s for CPU-only `ik_llama.cpp` on the shared laptop.
 After validation with real OpenCode sessions (Italian answer, read/write tool
 call, websearch, webfetch, no loops) it was **adopted in production on
 2026-12-18**; the CPU-only `ik` configuration remains the fallback
@@ -53,7 +53,7 @@ slower.
 |---|---|
 | **CPU-only (`-ngl 0`)** | 18/12 same-window baseline with `ik`: median 8.45 t/s (5 runs, 7.22–9.12) and 6.28 t/s on 17/12. Now the CPU fallback (`LLM_ENGINE=cpu`), production uses `-cmoe`. |
 | **Standard layer offload (`-ngl 4/8/10/12`)** | With the GPU: `-ngl 10` uses 3.3 GiB VRAM and reaches ~5.4–6.0 t/s (17/12 warm runs) vs CUDA `-ngl 0` ~4.3–5.3/5.77; `-ngl 12` goes OOM (`cudaMalloc failed`). |
-| **MoE-aware offload (`-ngl 99 -cmoe`)** | **Adopted in production 18/12/2026** after OpenCode validation. ~2,731–2,789 MiB VRAM; warm decode 9.03–11.46 t/s, prefill ~130–133 t/s; production warm runs 11.25–11.33 t/s, 3617-token prompt 133.60 t/s; container RAM ~1.2–7 GiB. `-ncmoe 46` slower (8.28/7.90); `-ncmoe 44/43` OOM; `--load-mode none` ~13.1 GiB RAM with no clear gain. |
+| **MoE-aware offload (`-ngl 99 -cmoe`)** | **Adopted in production 18/12/2026** after OpenCode validation. ~2,731–2,789 MiB VRAM; warm decode 9.03–11.46 t/s, prefill ~130–133 t/s; 20/12 clean baseline warm runs 10.84–11.45 t/s, 3617-token prompt 131.98 t/s (10.05 t/s decode), first main request cold 66.67 s; container RAM ~1.2–7 GiB. `-ncmoe 46` slower (8.28/7.90); `-ncmoe 44/43` OOM; `--load-mode none` ~13.1 GiB RAM with no clear gain. |
 | **`-ser` expert reduction** | 18/12 `ik` CPU-only: settings `6,0.5` / `6,0.8` / `6,1` / `4,1` / `8,1` / `2,1` gave medians 7.68–9.68 t/s vs baseline 8.45, non-monotonic and overlapping → no reliable gain; quality not assessed. |
 | **Speculative decoding** | Qwen3-0.6B-Q8 draft (`--spec-type draft:n_max=4`): 100% acceptance (49/49) on the repetitive benchmark still gave 7.13 t/s vs ~8.4–9.0 same-window baseline; draft CPU cost 5.5 s. Runs under load spike 17–24 not comparable; not adopted. |
 | **6 physical threads (`-t 6`)** | 8/10/12 threads bring no gain and 12 threads increase temperature/contention; `-t 6` remains the stable choice. |
@@ -94,8 +94,8 @@ python3 bench/summarize.py
 
 Launchers and fingerprint accept: `AI_ROOT`, `MODEL_FILE`, `IK_DIR`,
 `LLM_IMAGE`, `BENCH_PORT`, `BENCH_LOG_DIR`, `BENCH_RUNS`,
-`BENCH_BASE_FLAGS`. Logs and CSVs in this repo were measured on 2026-12-17
-and 2026-12-18.
+`BENCH_BASE_FLAGS`. Logs and CSVs in this repo were measured on 2026-12-17,
+2026-12-18 and 2026-12-20.
 
 ## Context and caveats
 

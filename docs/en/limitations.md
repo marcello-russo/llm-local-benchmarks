@@ -27,6 +27,13 @@ English | [Italiano](../it/limitations.md)
   its startup is slow (~90–160 s) and the first request after startup pays
   ~60–82 s of cold page-in. The CPU-only `ik` server remains available as
   fallback (`LLM_ENGINE=cpu`).
+- Clean baseline (2026-12-20): production was stopped and the same flags run
+  in a temporary container on a quiet window (pre-run load 0.44, no model
+  container active); desktop apps and other containers were still running and
+  load rose to 1.35–3.03 during startup/benchmark. It contributes one cold
+  first main request, four warm runs and one 3617-token prompt (not
+  counterbalanced cycles), documenting the cold first-request cost (66.67 s)
+  rather than a fully dedicated-machine record.
 
 ## Data without raw logs
 

@@ -1,7 +1,7 @@
 === clean production cmoe benchmark 2026-12-20T16:14:33+01:00 ===
 pre load=0.44 0.35 0.23 free=10Gi/30Gi avail 20Gi
 pre gpu=[3 MiB, 0 %, 46, 5.22 W]
-pre containers: dsh-sandbox dsh-proxy 
+pre containers: dsh-sandbox dsh-proxy
 ready_after_s=128
 0.01.140.067 W common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 99, abort
 server_ready time=2026-12-20T16:16:42+01:00 load=1.35 0.80 0.42 mem=1.8GiB/30.98GiB vram=[2731 MiB, 0 %, 58, 11.67 W]
