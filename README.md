@@ -36,10 +36,10 @@ slower.
 
 - `docs/en/` and `docs/it/` — hardware, methodology, detailed results,
   limitations, OpenCode agent integration (English and Italian).
-- `results/benchmarks.csv` — parsed data (114 rows) with load, RAM, VRAM,
+- `results/benchmarks.csv` — parsed data (120 rows) with load, RAM, VRAM,
   prefill, decode and notes.
-- `results/raw/` — original logs from 2026-12-17 and 2026-12-18, including
-  CUDA server logs and production validation runs.
+- `results/raw/` — original logs from 2026-12-17, 2026-12-18 and 2026-12-20,
+  including CUDA server logs and production validation runs.
 - `results/gpu-offload.csv` and `results/gpu-offload.svg` — GPU-focused data
   (standard layer offload and MoE-aware offload) and chart.
 - `bench/` — benchmark client, CPU/GPU launchers, fingerprint and summary

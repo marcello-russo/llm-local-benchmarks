@@ -206,6 +206,20 @@ Prompt più lungo (`results/raw/2026-12-18-production-cmoe-long870.log`): 3617
 token (4× prompt del benchmark), 32 generati; con load 2,33 wall 30,33 s,
 prefill 133,60 t/s, decode 9,57 t/s; RAM container 1,78 GiB, VRAM 2.789 MiB.
 
+Baseline pulita (20/12/2026, `results/raw/2026-12-20-production-cmoe-clean.log`):
+produzione fermata e stessi flag in un container temporaneo in una finestra
+tranquilla (load pre-run 0,44, nessuna VRAM del modello occupata; restano
+attivi altri programmi desktop e container). Avvio in 128 s. Run 1 (prima
+richiesta principale, paginazione mmap a freddo): 66,67 s, prefill 16,69 t/s,
+decode 5,38 t/s, load 1,35, RAM container 1,799 GiB, VRAM 2.731 MiB, 58 °C.
+Run 2–5 (calde): wall 12,83/12,48/12,55/12,56 s, prefill
+131,02/131,82/130,86/130,83 t/s, decode 10,84/11,45/11,40/11,39 t/s; load
+1,74/2,49/2,93/3,03, RAM container 2,49 GiB, VRAM 2.761–2.775 MiB, 64–70 °C.
+Il prompt da 3617 token ha dato wall 30,50 s, prefill 131,98 t/s, decode
+10,05 t/s, load 2,92, RAM 2,489 GiB, VRAM 2.785 MiB, 71 °C. Il load è salito
+durante avvio del container e benchmark rispetto al valore pre-run di 0,44;
+la produzione è stata riavviata dopo (`/health` HTTP 200).
+
 Note operative: l'avvio richiede ~94–160 s perché `-cmoe` della mainline usa
 mmap e pagina i pesi pigramente; la prima richiesta dopo l'avvio aggiunge
 ~60–82 s, poi resta in cache. La configurazione CPU-only `ik_llama.cpp` resta

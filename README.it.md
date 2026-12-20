@@ -36,10 +36,10 @@ esperti (`-ncmoe 44/43`) va in OOM e `-ncmoe 46` è più lento.
 
 - `docs/it/` e `docs/en/` — hardware, metodologia, risultati dettagliati,
   limiti e integrazione agente OpenCode (italiano e inglese).
-- `results/benchmarks.csv` — dati parsati (114 righe) con carico, RAM, VRAM,
+- `results/benchmarks.csv` — dati parsati (120 righe) con carico, RAM, VRAM,
   prefill, decode e note.
-- `results/raw/` — log originali del 17/12/2026 e del 18/12/2026, inclusi i log
-  del server CUDA e le run di validazione in produzione.
+- `results/raw/` — log originali del 17/12/2026, 18/12/2026 e 20/12/2026,
+  inclusi i log del server CUDA e le run di validazione in produzione.
 - `results/gpu-offload.csv` e `results/gpu-offload.svg` — dati e grafico sul
   confronto GPU (offload standard a layer e offload MoE-aware).
 - `bench/` — client, lanciatori CPU/GPU, fingerprint e riassunto; script

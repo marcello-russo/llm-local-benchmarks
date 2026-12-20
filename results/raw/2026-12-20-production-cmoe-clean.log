@@ -1,0 +1,17 @@
+=== clean production cmoe benchmark 2026-12-20T16:14:33+01:00 ===
+pre load=0.44 0.35 0.23 free=10Gi/30Gi avail 20Gi
+pre gpu=[3 MiB, 0 %, 46, 5.22 W]
+pre containers: dsh-sandbox dsh-proxy 
+ready_after_s=128
+0.01.140.067 W common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 99, abort
+server_ready time=2026-12-20T16:16:42+01:00 load=1.35 0.80 0.42 mem=1.8GiB/30.98GiB vram=[2731 MiB, 0 %, 58, 11.67 W]
+run1 load=1.35 mem=1.799GiB/30.98GiB vram=[2731 MiB, 0 %, 58, 11.55 W] {"wall": 66.67, "prompt_n": 917, "pp_tps": 16.69, "gen_n": 64, "tg_tps": 5.38, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+run2 load=1.74 mem=2.488GiB/30.98GiB vram=[2761 MiB, 8 %, 64, 11.88 W] {"wall": 12.83, "prompt_n": 917, "pp_tps": 131.02, "gen_n": 64, "tg_tps": 10.84, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+run3 load=2.49 mem=2.488GiB/30.98GiB vram=[2761 MiB, 9 %, 67, 12.01 W] {"wall": 12.48, "prompt_n": 917, "pp_tps": 131.82, "gen_n": 64, "tg_tps": 11.45, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+run4 load=2.93 mem=2.489GiB/30.98GiB vram=[2775 MiB, 5 %, 69, 12.24 W] {"wall": 12.55, "prompt_n": 917, "pp_tps": 130.86, "gen_n": 64, "tg_tps": 11.4, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+run5 load=3.03 mem=2.489GiB/30.98GiB vram=[2775 MiB, 1 %, 70, 12.06 W] {"wall": 12.56, "prompt_n": 917, "pp_tps": 130.83, "gen_n": 64, "tg_tps": 11.39, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+--- long prompt 3617 tokens ---
+long load=2.92 mem=2.489GiB/30.98GiB vram=[2785 MiB, 18 %, 71, 12.14 W]
+{"load": "2.92", "wall": 30.5, "prompt_n": 3617, "pp_tps": 131.98, "gen_n": 32, "tg_tps": 10.05, "usage": 3617}
+after_runs time=2026-12-20T16:19:20+01:00 load=2.91 1.63 0.78 mem=2.504GiB/30.98GiB vram=[2787 MiB, 11 %, 70, 12.00 W]
+=== done 2026-12-20T16:19:21+01:00 ===
