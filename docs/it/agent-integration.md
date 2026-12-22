@@ -46,5 +46,33 @@ nessun limite di passi, istruzioni web troppo generiche.
   risposta in italiano, read+write (14,69 s), websearch (105,39 s), webfetch
   (31,24 s), nessun loop; vedi [`results.md`](results.md) sezione 4d.
 
+### Riverifica del 22/12/2026
+
+Sessioni OpenCode locali mirate e una richiesta diretta a
+`/v1/chat/completions` con tool sono state eseguite contro il server di
+produzione `-ngl 99 -cmoe`. Un primo prompt shell (`date +%Y`) è stato
+risolto direttamente senza invocare il tool, quindi il percorso shell è stato
+verificato di nuovo con la lettura di un file tramite `cat`.
+
+| Verifica | Esito |
+|---|---|
+| Lettura + scrittura file | file di output corretto; un errore `edit` sul nuovo file (`oldString` vuoto) corretto dal modello con `write`; 65 s totali, 3 chiamate tool |
+| Shell (`cat` su un file di prova) | valore esatto restituito in 26 s, 1 chiamata tool |
+| Ricerca web | risposta attuale con fonte citata in 118 s, 1 chiamata |
+| Fetch web (`example.com`) | titolo della pagina restituito in 25 s, 1 chiamata |
+| Fetch fallito (URL 404) | un `webfetch` fallito, poi risposta finale chiara in 26 s; nessun retry o loop |
+| Risposta semplice in italiano | corretta in 22 s, 0 chiamate tool |
+| Tool call diretto API | JSON `tool_calls` valido (`finish_reason: tool_calls`) e risposta semplice corretta; 55 s prima richiesta, 10 s seconda richiesta |
+
+Il laptop condiviso era sotto carico pesante per altri workload durante queste
+verifiche, quindi i tempi sono solo indicativi e non benchmark. La sessione di
+lettura + scrittura ha anche mostrato due piccole imprecisioni nel seguire il
+prompt: il modello ha provato prima `edit` su un file nuovo e la frase finale
+ha aggiunto dettagli assenti dal file. Il prompt dell'agente è stato poi
+aggiornato per richiedere `write` per i file nuovi, `edit` solo su file
+esistenti con `oldString` non vuoto e una riproduzione fedele dei contenuti dei
+tool. Dopo questo aggiornamento, una verifica di creazione file (`write` su
+`new.txt` con `OK`) è riuscita direttamente in 28 s con 1 chiamata tool.
+
 Questi sono test qualitativi, non benchmark ripetuti; i log delle sessioni non
 sono inclusi per non esporre contenuti di lavoro.

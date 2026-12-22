@@ -15,7 +15,7 @@ Fingerprint collected on **2026-12-17** on the benchmark machine.
 | CPU policy | `powersave` governor, `intel_pstate/max_perf_pct = 70`, `energy_performance_preference = balance_performance`, `balanced` profile; ~3.3 GHz under load |
 | RAM | 32,486,436 kB visible (~30 GiB); ~15 GiB zram swap |
 | GPU | Intel UHD Graphics 630 (integrated) + NVIDIA Quadro T2000 Mobile / Max-Q (TU117GLM), 4 GB VRAM, driver 595.104.02, CUDA 13.2 |
-| Storage | NVMe Toshiba XG6 |
+| Storage | NVMe Toshiba XG6, 476.9 GiB (~512 GB class): root ext4 391 GiB on a 397.7 GiB partition; 78.1 GiB NTFS partition untouched |
 | Docker | 29.10.2, build 57d3ebd |
 
 ## Model
