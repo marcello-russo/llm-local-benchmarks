@@ -32,7 +32,7 @@ else
 fi
 echo "## model"
 if [ -f "$MODEL_FILE" ]; then
-  ls -lh "$MODEL_FILE" | awk '{printf "%s %s %s  %s\n", $5, $6, $7, $8}'
+  stat -c '%s bytes  %y' "$MODEL_FILE"
   echo "file: $(basename "$MODEL_FILE")"
 else
   echo "not found: $(basename "$MODEL_FILE")"

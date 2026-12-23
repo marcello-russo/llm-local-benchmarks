@@ -88,9 +88,29 @@ ripetere più cicli contro-bilanciati e riportare mediana e dispersione.
 
 ## Cosa non è coperto da questi benchmark
 
-- Qualità delle risposte: test funzionali separati (vedi `docs/results.md`),
+- Qualità delle risposte: test funzionali separati (vedi `docs/it/results.md`),
   non un benchmark di accuratezza su dataset.
 - Latenza end-to-end sistematica dell'agente OpenCode (include prompt di
   sistema, tool call, rete per `websearch`); la validazione del 18/12/2026 ha
   registrato solo tempi di singole sessioni per quattro interazioni di base.
 - Test con un modello diverso o con GPU da ≥16 GB.
+
+## Validazione automatica
+
+Il repository è verificato da `make check` (e da GitHub Actions a ogni push e
+pull request):
+
+- `bench/validate_repo.py` verifica schema CSV, intervalli numerici, gruppi di
+  timing completi o vuoti, riferimenti ai log grezzi, link Markdown locali,
+  parità documentazione EN/IT e cerca percorsi privati o credenziali in
+  docs/config pubbliche;
+- `python3 -m unittest discover -s tests -v` esegue unit test su client
+  benchmark, validatore e generazione SVG deterministica;
+- `shellcheck -x` analizza tutti gli script shell;
+- `python3 bench/plot_gpu_svg.py --check` verifica che entrambi i grafici SVG
+  versionati corrispondano a `results/gpu-offload.csv`.
+
+Gli sweep grezzi e gli script legacy restano invariati in `bench/legacy/` e
+`results/raw/`; eventuali errori di validazione si correggono nei dati curati,
+nella documentazione o negli script, senza riscrivere silenziosamente le
+misure storiche.

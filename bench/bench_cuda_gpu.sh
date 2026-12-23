@@ -78,7 +78,7 @@ vram="$(nvidia-smi --query-gpu=memory.used,utilization.gpu,temperature.gpu,power
 echo "load mem=$mem vram=[$vram]"
 for run in $(seq 1 "$RUNS"); do
   printf 'run%s load=%s ' "$run" "$(cut -d' ' -f1 /proc/loadavg)"
-  MODEL="/models/${MODEL_BASENAME}" LD_LIBRARY_PATH= BASE="http://127.0.0.1:${PORT}" \
+  MODEL="/models/${MODEL_BASENAME}" LD_LIBRARY_PATH="" BASE="http://127.0.0.1:${PORT}" \
     python3 "$SCRIPT_DIR/bench30.py" || true
 done
 echo "after mem=$(docker stats --no-stream --format '{{.MemUsage}}' ai-bench 2>/dev/null | tr -d ' ') vram=[$(nvidia-smi --query-gpu=memory.used,utilization.gpu,temperature.gpu,power.draw --format=csv,noheader)]"

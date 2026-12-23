@@ -91,3 +91,22 @@ median and spread.
   calls and network for `websearch`); the 2026-12-18 validation recorded only
   single-session times for four basic interactions.
 - Tests with a different model or a GPU with ≥16 GB VRAM.
+
+## Automated validation
+
+The repository is checked by `make check` (and by GitHub Actions on every push
+and pull request):
+
+- `bench/validate_repo.py` verifies the CSV schema, numeric ranges, complete or
+  blank timing groups, raw-log references, local Markdown links, EN/IT
+  documentation parity and scans public docs/configs for private paths or
+  credentials.
+- `python3 -m unittest discover -s tests -v` runs unit tests for the benchmark
+  client, the validator and deterministic SVG generation.
+- `shellcheck -x` lints all shell scripts.
+- `python3 bench/plot_gpu_svg.py --check` verifies that both committed SVG
+  charts match `results/gpu-offload.csv`.
+
+The raw sweeps and legacy scripts are kept unchanged under `bench/legacy/` and
+`results/raw/`; validation failures are fixed in the curated data, docs or
+scripts rather than by silently rewriting the historical measurements.

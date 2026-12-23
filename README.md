@@ -1,5 +1,7 @@
 English | [Italiano](README.it.md)
 
+[![CI](https://github.com/marcello-russo/llm-local-benchmarks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/marcello-russo/llm-local-benchmarks/actions/workflows/ci.yml)
+
 # Local 30B LLM on CPU+GPU: reproducible benchmarks and configuration
 
 This repository collects the benchmarks, raw logs and scripts used to size and
@@ -35,16 +37,21 @@ slower.
 ## What this repo contains
 
 - `docs/en/` and `docs/it/` — hardware, methodology, detailed results,
-  limitations, OpenCode agent integration (English and Italian).
+  limitations, data dictionary and OpenCode agent integration (English and
+  Italian).
 - `results/benchmarks.csv` — parsed data (120 rows) with load, RAM, VRAM,
   prefill, decode and notes.
 - `results/raw/` — original logs from 2026-12-17, 2026-12-18 and 2026-12-20,
   including CUDA server logs and production validation runs.
-- `results/gpu-offload.csv` and `results/gpu-offload.svg` — GPU-focused data
-  (standard layer offload and MoE-aware offload) and chart.
-- `bench/` — benchmark client, CPU/GPU launchers, fingerprint and summary
-  scripts; original sweep scripts under `bench/legacy/`.
+- `results/gpu-offload.csv`, `results/gpu-offload.svg` (English chart) and
+  `results/gpu-offload.it.svg` (Italian chart) — GPU-focused dataset and
+  generated charts.
+- `bench/` — benchmark client, CPU/GPU launchers, fingerprint, summary, chart
+  generator and repository validator; original sweep scripts under
+  `bench/legacy/`.
 - `configs/` — production server flags and OpenCode agent prompt.
+- `tests/`, `Makefile`, `.github/workflows/ci.yml` — automated data/docs/script
+  checks and CI.
 - License: MIT for code, CC-BY-4.0 for documentation and data.
 
 ## Key results
@@ -97,6 +104,28 @@ Launchers and fingerprint accept: `AI_ROOT`, `MODEL_FILE`, `IK_DIR`,
 `BENCH_BASE_FLAGS`. Logs and CSVs in this repo were measured on 2026-12-17,
 2026-12-18 and 2026-12-20.
 
+## Validation and quality checks
+
+```sh
+make check
+```
+
+`make check` runs the same checks as GitHub Actions:
+
+- `bench/validate_repo.py` validates CSV schemas and numeric fields, raw-log
+  references, local Markdown links, EN/IT documentation parity and scans
+  public docs/configs for private paths or credentials;
+- `python3 -m unittest discover -s tests -v` tests the benchmark client,
+  validators and chart generator;
+- `shellcheck -x` lints all shell scripts;
+- `python3 bench/plot_gpu_svg.py --check` verifies that both committed SVG
+  charts match `results/gpu-offload.csv`.
+
+Dataset fields, raw-log conventions and known gaps are in
+[`docs/en/data-dictionary.md`](docs/en/data-dictionary.md)
+([versione italiana](docs/it/data-dictionary.md)); provenance limits remain in
+[`docs/en/limitations.md`](docs/en/limitations.md).
+
 ## Context and caveats
 
 - Numbers come from a **laptop shared with other processes** (load average
@@ -115,8 +144,9 @@ Launchers and fingerprint accept: `AI_ROOT`, `MODEL_FILE`, `IK_DIR`,
 - The CPU was capped at 70% (`intel_pstate/max_perf_pct = 70`, ~3.3 GHz) to
   avoid thermal throttling (~90–95 °C at 100%).
 - Model weights are not included (12.6 GB): use the same file and verify the
-  SHA256. The model is an *abliterated* variant; for a public portfolio it can
-  be named Qwen3-30B-A3B-Instruct-2507 IQ3_M.
+  SHA256. Results apply to this exact file and quantization; the model is an
+  *abliterated* variant of Qwen3-30B-A3B-Instruct-2507, and upstream model and
+  quantization terms should be checked before redistribution.
 - Some historical tests quoted in the notes (Q2_K/Q3_K_M, old GPU test 7.3 vs
   7.7 t/s) have no raw logs in this repo: they are marked as
   qualitative/historical in [`docs/en/limitations.md`](docs/en/limitations.md)

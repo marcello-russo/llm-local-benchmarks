@@ -257,8 +257,10 @@ Confronti tra quantizzazioni:
 
 ## 6. Grafico
 
-![Decode e VRAM per configurazione GPU](../../results/gpu-offload.svg)
+![Decode e VRAM per configurazione GPU](../../results/gpu-offload.it.svg)
 
+L'SVG è generato in modo deterministico da `results/gpu-offload.csv` con
+`bench/plot_gpu_svg.py`; la versione inglese è `results/gpu-offload.svg`.
 Nota: il grafico include le run calde di test del 18/12/2026
 (`cuda-cmoe-ngl99` e il ripetuto) e la serie di produzione `-cmoe`
 (`cuda-cmoe-prod`, 3 run calde), insieme ai risultati dell'offload standard

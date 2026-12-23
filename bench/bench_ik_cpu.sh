@@ -69,6 +69,6 @@ fi
 mem="$(docker stats --no-stream --format '{{.MemUsage}}' ai-bench 2>/dev/null | tr -d ' ' || true)"
 for run in $(seq 1 "$RUNS"); do
   printf '%s run%s load=%s mem=%s ' "$NAME" "$run" "$(cut -d' ' -f1 /proc/loadavg)" "$mem"
-  MODEL="/models/${MODEL_BASENAME}" LD_LIBRARY_PATH= BASE="http://127.0.0.1:${PORT}" \
+  MODEL="/models/${MODEL_BASENAME}" LD_LIBRARY_PATH="" BASE="http://127.0.0.1:${PORT}" \
     python3 "$SCRIPT_DIR/bench30.py" || true
 done

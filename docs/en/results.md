@@ -260,7 +260,10 @@ Quantization comparisons:
 
 ![Decode and VRAM per GPU configuration](../../results/gpu-offload.svg)
 
-Note: the chart includes the 2026-12-18 warm test runs (`cuda-cmoe-ngl99`
-and its repeat) and the production `-cmoe` series (`cuda-cmoe-prod`, 3 warm
-runs), alongside the 2026-12-17 standard offload results; `-ncmoe` and
-`--load-mode none` rows are visible in `results/gpu-offload.csv`.
+The SVG is generated deterministically from `results/gpu-offload.csv` by
+`bench/plot_gpu_svg.py`; the Italian version is
+`results/gpu-offload.it.svg`. Note: the chart includes the 2026-12-18 warm test
+runs (`cuda-cmoe-ngl99` and its repeat) and the production `-cmoe` series
+(`cuda-cmoe-prod`, 3 warm runs), alongside the 2026-12-17 standard offload
+results; `-ncmoe` and `--load-mode none` rows are visible in
+`results/gpu-offload.csv`.

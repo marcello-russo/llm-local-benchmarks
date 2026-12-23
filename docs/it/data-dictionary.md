@@ -1,0 +1,83 @@
+[English](../en/data-dictionary.md) | Italiano
+
+# Dizionario dati e validazione
+
+Questo documento definisce i dataset, le convenzioni dei log grezzi e gli
+artefatti generati nel repository. Schema e collegamenti di provenienza sono
+verificati da `make check`.
+
+## `results/benchmarks.csv`
+
+Tabella long-format dei benchmark (CSV UTF-8, attualmente 120 righe di dati).
+Ogni riga è una richiesta misurata con `bench/bench30.py` oppure un fallimento
+di avvio del server registrato negli sweep.
+
+| Colonna | Tipo | Significato |
+|---|---|---|
+| `date` | data ISO | Data del benchmark (`YYYY-MM-DD`, ora locale) |
+| `experiment` | stringa | Gruppo di sweep/confronto (es. `threads`, `flags1`, `gpu-offload`, `gpu-moe-offload`, `ser`, `speculative`) |
+| `config` | stringa | Identificativo della configurazione nell'esperimento (es. `t6`, `cuda-cmoe-ngl99`) |
+| `run` | stringa | Etichetta/numero della run come nel log grezzo (`1`–`5`, `r1`–`r2`, `c1`–`c3`) |
+| `load_avg_1m` | float | Load average a 1 minuto del sistema al momento della misura |
+| `mem_gib` | float | Memoria usata dal container da `docker stats`, in GiB |
+| `mem_total_gib` | float | Memoria totale riportata con `mem_gib` da `docker stats`, in GiB |
+| `vram_mib` | int | Memoria GPU usata da `nvidia-smi`, in MiB |
+| `temp_c` | float | Temperatura GPU in °C |
+| `freq_mhz` | int | Frequenza CPU in MHz |
+| `prompt_n` | int | Token di prompt riportati da llama-server |
+| `gen_n` | int | Token generati riportati da llama-server |
+| `wall_s` | float | Tempo wall lato client in secondi |
+| `pp_tps` | float | Throughput prefill/prompt-processing, token/s |
+| `tg_tps` | float | Throughput generazione/decode, token/s |
+| `notes` | stringa | Annotazione libera (`warm run`, avvio a freddo, `START_FAIL`, outlier) |
+| `raw_log` | percorso | Percorso del log grezzo relativo alla radice del repository |
+
+I valori mancanti sono **vuoti**, non zero: gli sweep iniziali non registravano
+tutte le metriche di sistema. Le righe di fallimento avvio (`START_FAIL` in
+`notes`) hanno i campi di timing vuoti e mantengono i campi load/VRAM
+disponibili. I campi di timing (`wall_s`, `pp_tps`, `tg_tps`) devono essere
+tutti presenti o tutti vuoti.
+
+## `results/gpu-offload.csv`
+
+Sottoinsieme curato di 37 righe di `benchmarks.csv` con lo stesso schema,
+usato per il grafico sull'offload GPU. Il validatore richiede che ogni riga
+corrisponda esattamente a una riga di `results/benchmarks.csv`; non è un
+insieme di misure separato.
+
+## Log grezzi
+
+`results/raw/` contiene 47 file `.log` UTF-8 del 17/12/2026, 18/12/2026 e
+20/12/2026:
+
+- i log dei benchmark scritti dai lanciatori contengono header `=== <config>`,
+  osservazioni load/memoria/VRAM e una riga JSON per ogni richiesta misurata;
+- `*-server-*.log` e `results/raw/gpu-server/*.log` sono catture stdout/stderr
+  del server (caricamento modello, offload, OOM, diagnostica di avvio);
+- ogni riferimento `raw_log` del CSV punta al log principale della riga; i log
+  server ausiliari supportano la diagnosi e non sono tutti referenziati riga
+  per riga nel CSV.
+
+`results/fingerprint.txt` è lo snapshot macchina/software raccolto il
+17/12/2026 da `bench/fingerprint.sh`; vedi [`hardware.md`](hardware.md).
+
+## Artefatti generati
+
+- `results/gpu-offload.svg` (inglese) e `results/gpu-offload.it.svg`
+  (italiano) sono generati in modo deterministico da `results/gpu-offload.csv`
+  con `bench/plot_gpu_svg.py`.
+- `bench/summarize.py` stampa mediane, min/max e conteggi per
+  esperimento/configurazione da `results/benchmarks.csv`.
+- `make check` valida schema CSV e campi numerici, riferimenti ai log grezzi,
+  link Markdown locali, parità documentazione EN/IT, script shell, unit test e
+  rigenerazione deterministica dei grafici. GitHub Actions esegue gli stessi
+  controlli.
+
+## Provenienza e limiti
+
+I risultati storici/qualitativi senza log grezzo archiviato sono
+deliberatamente esclusi dal CSV e sono elencati in [`limitations.md`](limitations.md).
+Metodologia, hardware e discussione completa sono in
+[`methodology.md`](methodology.md), [`hardware.md`](hardware.md) e
+[`results.md`](results.md). Documentazione, log e dati sono licenziati
+CC-BY-4.0; il codice è MIT.

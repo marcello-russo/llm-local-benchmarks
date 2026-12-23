@@ -1,5 +1,7 @@
 [English](README.md) | Italiano
 
+[![CI](https://github.com/marcello-russo/llm-local-benchmarks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/marcello-russo/llm-local-benchmarks/actions/workflows/ci.yml)
+
 # LLM locale 30B su CPU+GPU: benchmark e configurazione riproducibile
 
 Questo repository raccoglie i benchmark, i log grezzi e gli script usati per
@@ -35,16 +37,20 @@ esperti (`-ncmoe 44/43`) va in OOM e `-ncmoe 46` è più lento.
 ## Cosa contiene il repo
 
 - `docs/it/` e `docs/en/` — hardware, metodologia, risultati dettagliati,
-  limiti e integrazione agente OpenCode (italiano e inglese).
+  limiti, dizionario dati e integrazione agente OpenCode (italiano e inglese).
 - `results/benchmarks.csv` — dati parsati (120 righe) con carico, RAM, VRAM,
   prefill, decode e note.
 - `results/raw/` — log originali del 17/12/2026, 18/12/2026 e 20/12/2026,
   inclusi i log del server CUDA e le run di validazione in produzione.
-- `results/gpu-offload.csv` e `results/gpu-offload.svg` — dati e grafico sul
-  confronto GPU (offload standard a layer e offload MoE-aware).
-- `bench/` — client, lanciatori CPU/GPU, fingerprint e riassunto; script
-  originali degli sweep in `bench/legacy/`.
+- `results/gpu-offload.csv`, `results/gpu-offload.svg` (grafico inglese) e
+  `results/gpu-offload.it.svg` (grafico italiano) — dataset e grafici generati
+  sul confronto GPU.
+- `bench/` — client, lanciatori CPU/GPU, fingerprint, riassunto, generatore
+  grafici e validatore del repository; script originali degli sweep in
+  `bench/legacy/`.
 - `configs/` — flag del server di produzione e prompt agente OpenCode.
+- `tests/`, `Makefile`, `.github/workflows/ci.yml` — controlli automatici di
+  dati/documentazione/script e CI.
 - Licenza: MIT per il codice, CC-BY-4.0 per documentazione e dati.
 
 ## Risultati chiave
@@ -97,6 +103,28 @@ Variabili supportate da lanciatori e fingerprint: `AI_ROOT`, `MODEL_FILE`,
 `BENCH_BASE_FLAGS`. I log e i CSV presenti qui sono quelli misurati il
 17/12/2026, 18/12/2026 e 20/12/2026.
 
+## Validazione e controlli di qualità
+
+```sh
+make check
+```
+
+`make check` esegue gli stessi controlli di GitHub Actions:
+
+- `bench/validate_repo.py` valida schemi CSV e campi numerici, riferimenti ai
+  log grezzi, link Markdown locali, parità documentazione EN/IT e cerca
+  percorsi privati o credenziali in docs/config pubbliche;
+- `python3 -m unittest discover -s tests -v` testa client benchmark,
+  validatori e generatore grafici;
+- `shellcheck -x` analizza tutti gli script shell;
+- `python3 bench/plot_gpu_svg.py --check` verifica che entrambi i grafici SVG
+  versionati corrispondano a `results/gpu-offload.csv`.
+
+Campi dei dataset, convenzioni dei log grezzi e lacune note sono in
+[`docs/it/data-dictionary.md`](docs/it/data-dictionary.md)
+([English version](docs/en/data-dictionary.md)); i limiti di provenienza
+restano in [`docs/it/limitations.md`](docs/it/limitations.md).
+
 ## Contesto e caveat
 
 - I numeri vengono da un **laptop condiviso con altri processi** (load average
@@ -107,8 +135,10 @@ Variabili supportate da lanciatori e fingerprint: `AI_ROOT`, `MODEL_FILE`,
 - La CPU era limitata al 70% (`intel_pstate/max_perf_pct = 70`, ~3,3 GHz) per
   evitare throttling termico (~90–95 °C al 100%).
 - I pesi del modello non sono inclusi (12,6 GB): usare lo stesso file e
-  verificare lo SHA256. Il modello è una variante *abliterated*; per un uso
-  pubblico del portfolio si può nominare come Qwen3-30B-A3B-Instruct-2507 IQ3_M.
+  verificare lo SHA256. I risultati valgono per questo file e questa
+  quantizzazione; il modello è una variante *abliterated* di
+  Qwen3-30B-A3B-Instruct-2507 e i termini del modello originale e della
+  quantizzazione vanno verificati prima di ridistribuirli.
 - Il passaggio in produzione a `-cmoe` è stato validato con quattro sessioni
   OpenCode di base (risposta in italiano, read/write, websearch, webfetch) e
   un prompt API da 3617 token, su macchina condivisa con load ~2–5; non è

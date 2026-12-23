@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="540" viewBox="0 0 1120 540" role="img" aria-labelledby="t d">
+<title id="t">Offload GPU MoE-aware: -cmoe migliora il decode; -ngl standard no</title>
+<desc id="d">Nota: macchina condivisa, load average ~2-16 nelle due finestre (17/12 e 18/12/2026). L&#x27;offload standard a layer (CUDA -ngl 4/8/10) non migliora il decode; -ngl 99 -cmoe tiene gli esperti in CPU e sposta attenzione/KV su GPU: qui il decode sale (~9.4-11.3 t/s) ed e&#x27; stato adottato in produzione il 18/12/2026 dopo validazione OpenCode. -ncmoe 44/43 vanno in OOM; -ncmoe 46 (2 layer esperti su GPU) è più lento. --load-mode none non dà un guadagno chiaro e usa ~13 GiB di RAM non reclaimabile.</desc>
+<rect width="1120" height="540" fill="#ffffff"/>
+<style>
+  .h1 { font: 700 20px system-ui, -apple-system, Segoe UI, sans-serif; fill: #111827; }
+  .sub { font: 13px system-ui, -apple-system, Segoe UI, sans-serif; fill: #4b5563; }
+  .title { font: 600 13px system-ui, -apple-system, Segoe UI, sans-serif; fill: #111827; }
+  .tick { font: 11px system-ui, -apple-system, Segoe UI, sans-serif; fill: #6b7280; }
+  .label { font: 10px system-ui, -apple-system, Segoe UI, sans-serif; fill: #374151; }
+  .value { font: 600 10px system-ui, -apple-system, Segoe UI, sans-serif; fill: #111827; }
+  .grid { stroke: #e5e7eb; stroke-width: 1; }
+  .axis { stroke: #9ca3af; stroke-width: 1.2; }
+  .note { font: 10px system-ui, -apple-system, Segoe UI, sans-serif; fill: #6b7280; }
+</style>
+<text x="70" y="32" class="h1">Offload GPU: solo il MoE-aware (-cmoe) migliora il decode (Qwen3-30B-A3B IQ3_M, 4 GB VRAM)</text>
+<text x="70" y="53" class="sub">Prompt 917 token, 64 token generati, contesto 32k, KV q8_0, 6 thread</text>
+<text x="307.5" y="64" text-anchor="middle" class="title">Decode, mediana run calde (token/s, più alto è meglio)</text>
+<line x1="70.0" y1="350.0" x2="545.0" y2="350.0" class="grid"/>
+<text x="62.0" y="354.0" text-anchor="end" class="tick">0.0</text>
+<line x1="70.0" y1="284.0" x2="545.0" y2="284.0" class="grid"/>
+<text x="62.0" y="288.0" text-anchor="end" class="tick">3.0</text>
+<line x1="70.0" y1="218.0" x2="545.0" y2="218.0" class="grid"/>
+<text x="62.0" y="222.0" text-anchor="end" class="tick">6.0</text>
+<line x1="70.0" y1="152.0" x2="545.0" y2="152.0" class="grid"/>
+<text x="62.0" y="156.0" text-anchor="end" class="tick">9.0</text>
+<line x1="70.0" y1="86.0" x2="545.0" y2="86.0" class="grid"/>
+<text x="62.0" y="90.0" text-anchor="end" class="tick">12.0</text>
+<line x1="70.0" y1="350.0" x2="545.0" y2="350.0" class="axis"/>
+<rect x="80.0" y="244.9" width="32.7" height="105.1" rx="3" fill="#2563eb"/>
+<text x="96.4" y="238.9" text-anchor="middle" class="value">4.8 t/s</text>
+<text x="96.4" y="362.0" text-anchor="end" class="label" transform="rotate(-42 96.4 362.0)">CUDA -ngl 0 (17/12)</text>
+<rect x="132.8" y="224.8" width="32.7" height="125.2" rx="3" fill="#2563eb"/>
+<text x="149.2" y="218.8" text-anchor="middle" class="value">5.7 t/s</text>
+<text x="149.2" y="362.0" text-anchor="end" class="label" transform="rotate(-42 149.2 362.0)">CUDA -ngl 10 (17/12)</text>
+<rect x="185.6" y="211.8" width="32.7" height="138.2" rx="3" fill="#2563eb"/>
+<text x="201.9" y="205.8" text-anchor="middle" class="value">6.3 t/s</text>
+<text x="201.9" y="362.0" text-anchor="end" class="label" transform="rotate(-42 201.9 362.0)">ik CPU-only (17/12)</text>
+<rect x="238.4" y="223.1" width="32.7" height="126.9" rx="3" fill="#2563eb"/>
+<text x="254.7" y="217.1" text-anchor="middle" class="value">5.8 t/s</text>
+<text x="254.7" y="362.0" text-anchor="end" class="label" transform="rotate(-42 254.7 362.0)">CUDA -ngl 0 (18/12)</text>
+<rect x="291.1" y="164.1" width="32.7" height="185.9" rx="3" fill="#2563eb"/>
+<text x="307.5" y="158.1" text-anchor="middle" class="value">8.4 t/s</text>
+<text x="307.5" y="362.0" text-anchor="end" class="label" transform="rotate(-42 307.5 362.0)">ik CPU-only (18/12)</text>
+<rect x="343.9" y="172.0" width="32.7" height="178.0" rx="3" fill="#2563eb"/>
+<text x="360.3" y="166.0" text-anchor="middle" class="value">8.1 t/s</text>
+<text x="360.3" y="362.0" text-anchor="end" class="label" transform="rotate(-42 360.3 362.0)">CUDA -cmoe -ncmoe 46</text>
+<rect x="396.7" y="142.4" width="32.7" height="207.6" rx="3" fill="#2563eb"/>
+<text x="413.1" y="136.4" text-anchor="middle" class="value">9.4 t/s</text>
+<text x="413.1" y="362.0" text-anchor="end" class="label" transform="rotate(-42 413.1 362.0)">CUDA -ngl 99 -cmoe (test)</text>
+<rect x="449.5" y="101.6" width="32.7" height="248.4" rx="3" fill="#2563eb"/>
+<text x="465.8" y="95.6" text-anchor="middle" class="value">11.3 t/s</text>
+<text x="465.8" y="362.0" text-anchor="end" class="label" transform="rotate(-42 465.8 362.0)">CUDA -ngl 99 -cmoe prod</text>
+<rect x="502.2" y="120.0" width="32.7" height="230.0" rx="3" fill="#2563eb"/>
+<text x="518.6" y="114.0" text-anchor="middle" class="value">10.5 t/s</text>
+<text x="518.6" y="362.0" text-anchor="end" class="label" transform="rotate(-42 518.6 362.0)">CUDA -cmoe --load-mode none</text>
+<text x="852.5" y="64" text-anchor="middle" class="title">VRAM al caricamento (MiB; limite 4096)</text>
+<line x1="615.0" y1="350.0" x2="1090.0" y2="350.0" class="grid"/>
+<text x="607.0" y="354.0" text-anchor="end" class="tick">0</text>
+<line x1="615.0" y1="284.0" x2="1090.0" y2="284.0" class="grid"/>
+<text x="607.0" y="288.0" text-anchor="end" class="tick">1024</text>
+<line x1="615.0" y1="218.0" x2="1090.0" y2="218.0" class="grid"/>
+<text x="607.0" y="222.0" text-anchor="end" class="tick">2048</text>
+<line x1="615.0" y1="152.0" x2="1090.0" y2="152.0" class="grid"/>
+<text x="607.0" y="156.0" text-anchor="end" class="tick">3072</text>
+<line x1="615.0" y1="86.0" x2="1090.0" y2="86.0" class="grid"/>
+<text x="607.0" y="90.0" text-anchor="end" class="tick">4096</text>
+<line x1="615.0" y1="350.0" x2="1090.0" y2="350.0" class="axis"/>
+<rect x="625.0" y="323.1" width="32.7" height="26.9" rx="3" fill="#dc2626"/>
+<text x="641.4" y="317.1" text-anchor="middle" class="value">417 MiB</text>
+<text x="641.4" y="362.0" text-anchor="end" class="label" transform="rotate(-42 641.4 362.0)">CUDA -ngl 0 (17/12)</text>
+<rect x="677.8" y="138.4" width="32.7" height="211.6" rx="3" fill="#dc2626"/>
+<text x="694.2" y="132.4" text-anchor="middle" class="value">3283 MiB</text>
+<text x="694.2" y="362.0" text-anchor="end" class="label" transform="rotate(-42 694.2 362.0)">CUDA -ngl 10 (17/12)</text>
+<rect x="730.6" y="350.0" width="32.7" height="0.0" rx="3" fill="#dc2626"/>
+<text x="746.9" y="344.0" text-anchor="middle" class="value">0 MiB</text>
+<text x="746.9" y="362.0" text-anchor="end" class="label" transform="rotate(-42 746.9 362.0)">ik CPU-only (17/12)</text>
+<rect x="783.4" y="323.1" width="32.7" height="26.9" rx="3" fill="#dc2626"/>
+<text x="799.7" y="317.1" text-anchor="middle" class="value">417 MiB</text>
+<text x="799.7" y="362.0" text-anchor="end" class="label" transform="rotate(-42 799.7 362.0)">CUDA -ngl 0 (18/12)</text>
+<rect x="836.1" y="350.0" width="32.7" height="0.0" rx="3" fill="#dc2626"/>
+<text x="852.5" y="344.0" text-anchor="middle" class="value">0 MiB</text>
+<text x="852.5" y="362.0" text-anchor="end" class="label" transform="rotate(-42 852.5 362.0)">ik CPU-only (18/12)</text>
+<rect x="888.9" y="142.1" width="32.7" height="207.9" rx="3" fill="#dc2626"/>
+<text x="905.3" y="136.1" text-anchor="middle" class="value">3225 MiB</text>
+<text x="905.3" y="362.0" text-anchor="end" class="label" transform="rotate(-42 905.3 362.0)">CUDA -cmoe -ncmoe 46</text>
+<rect x="941.7" y="174.0" width="32.7" height="176.0" rx="3" fill="#dc2626"/>
+<text x="958.1" y="168.0" text-anchor="middle" class="value">2731 MiB</text>
+<text x="958.1" y="362.0" text-anchor="end" class="label" transform="rotate(-42 958.1 362.0)">CUDA -ngl 99 -cmoe (test)</text>
+<rect x="994.5" y="170.4" width="32.7" height="179.6" rx="3" fill="#dc2626"/>
+<text x="1010.8" y="164.4" text-anchor="middle" class="value">2787 MiB</text>
+<text x="1010.8" y="362.0" text-anchor="end" class="label" transform="rotate(-42 1010.8 362.0)">CUDA -ngl 99 -cmoe prod</text>
+<rect x="1047.2" y="172.4" width="32.7" height="177.6" rx="3" fill="#dc2626"/>
+<text x="1063.6" y="166.4" text-anchor="middle" class="value">2755 MiB</text>
+<text x="1063.6" y="362.0" text-anchor="end" class="label" transform="rotate(-42 1063.6 362.0)">CUDA -cmoe --load-mode none</text>
+<text x="70" y="500" class="note">Nota: macchina condivisa, load average ~2-16 nelle due finestre (17/12 e 18/12/2026).</text>
+<text x="70" y="515" class="note">L&#x27;offload standard a layer (CUDA -ngl 4/8/10) non migliora il decode; -ngl 99 -cmoe tiene gli esperti in CPU e sposta attenzione/KV su GPU: decode ~9.4-11.3 t/s.</text>
+<text x="70" y="530" class="note">-cmoe adottato in produzione il 18/12/2026 dopo validazione OpenCode. -ncmoe 44/43 OOM; -ncmoe 46 più lento; --load-mode none ~13 GiB RAM senza guadagno chiaro.</text>
+</svg>

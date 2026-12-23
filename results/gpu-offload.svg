@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="540" viewBox="0 0 1120 540" role="img" aria-labelledby="t d">
-<title id="t">Offload GPU MoE-aware: -cmoe migliora il decode; -ngl standard no</title>
-<desc id="d">Nota: macchina condivisa, load average ~2-16 nelle due finestre (17/12 e 18/12/2026). L&#x27;offload standard a layer (CUDA -ngl 4/8/10) non migliora il decode; -ngl 99 -cmoe tiene gli esperti in CPU e sposta attenzione/KV su GPU: qui il decode sale (~9.4-11.3 t/s) ed e&#x27; stato adottato in produzione il 18/12/2026 dopo validazione OpenCode. -ncmoe 44/43 vanno in OOM; -ncmoe 46 (2 layer esperti su GPU) è più lento. --load-mode none non dà un guadagno chiaro e usa ~13 GiB di RAM non reclaimabile.</desc>
+<title id="t">MoE-aware GPU offload: -cmoe improves decode; standard -ngl does not</title>
+<desc id="d">Note: shared machine, load average ~2-16 in the two windows (17/12 and 18/12/2026). Standard layer offload (CUDA -ngl 4/8/10) does not improve decode; -ngl 99 -cmoe keeps experts on CPU and moves attention/KV to GPU: decode reaches ~9.4-11.3 t/s and was adopted in production on 18/12/2026 after OpenCode validation. -ncmoe 44/43 go OOM; -ncmoe 46 (2 expert layers on GPU) is slower. --load-mode none gives no clear gain and uses ~13 GiB of non-reclaimable RAM.</desc>
 <rect width="1120" height="540" fill="#ffffff"/>
 <style>
   .h1 { font: 700 20px system-ui, -apple-system, Segoe UI, sans-serif; fill: #111827; }
@@ -13,9 +13,9 @@
   .axis { stroke: #9ca3af; stroke-width: 1.2; }
   .note { font: 10px system-ui, -apple-system, Segoe UI, sans-serif; fill: #6b7280; }
 </style>
-<text x="70" y="32" class="h1">Offload GPU: solo il MoE-aware (-cmoe) migliora il decode (Qwen3-30B-A3B IQ3_M, 4 GB VRAM)</text>
-<text x="70" y="53" class="sub">Prompt 917 token, 64 token generati, contesto 32k, KV q8_0, 6 thread</text>
-<text x="307.5" y="64" text-anchor="middle" class="title">Decode, mediana run calde (token/s, più alto è meglio)</text>
+<text x="70" y="32" class="h1">GPU offload: only MoE-aware (-cmoe) improves decode (Qwen3-30B-A3B IQ3_M, 4 GB VRAM)</text>
+<text x="70" y="53" class="sub">917-token prompt, 64 generated tokens, 32k context, KV q8_0, 6 threads</text>
+<text x="307.5" y="64" text-anchor="middle" class="title">Decode, median of warm runs (tokens/s; higher is better)</text>
 <line x1="70.0" y1="350.0" x2="545.0" y2="350.0" class="grid"/>
 <text x="62.0" y="354.0" text-anchor="end" class="tick">0.0</text>
 <line x1="70.0" y1="284.0" x2="545.0" y2="284.0" class="grid"/>
@@ -54,7 +54,7 @@
 <rect x="502.2" y="120.0" width="32.7" height="230.0" rx="3" fill="#2563eb"/>
 <text x="518.6" y="114.0" text-anchor="middle" class="value">10.5 t/s</text>
 <text x="518.6" y="362.0" text-anchor="end" class="label" transform="rotate(-42 518.6 362.0)">CUDA -cmoe --load-mode none</text>
-<text x="852.5" y="64" text-anchor="middle" class="title">VRAM al caricamento (MiB; limite 4096)</text>
+<text x="852.5" y="64" text-anchor="middle" class="title">VRAM at load (MiB; limit 4096)</text>
 <line x1="615.0" y1="350.0" x2="1090.0" y2="350.0" class="grid"/>
 <text x="607.0" y="354.0" text-anchor="end" class="tick">0</text>
 <line x1="615.0" y1="284.0" x2="1090.0" y2="284.0" class="grid"/>
@@ -93,7 +93,7 @@
 <rect x="1047.2" y="172.4" width="32.7" height="177.6" rx="3" fill="#dc2626"/>
 <text x="1063.6" y="166.4" text-anchor="middle" class="value">2755 MiB</text>
 <text x="1063.6" y="362.0" text-anchor="end" class="label" transform="rotate(-42 1063.6 362.0)">CUDA -cmoe --load-mode none</text>
-<text x="70" y="500" class="note">Nota: macchina condivisa, load average ~2-16 nelle due finestre (17/12 e 18/12/2026).</text>
-<text x="70" y="515" class="note">L'offload standard a layer (CUDA -ngl 4/8/10) non migliora il decode; -ngl 99 -cmoe tiene gli esperti in CPU e sposta attenzione/KV su GPU: decode ~9.4-11.3 t/s.</text>
-<text x="70" y="530" class="note">-cmoe adottato in produzione il 18/12/2026 dopo validazione OpenCode. -ncmoe 44/43 OOM; -ncmoe 46 più lento; --load-mode none ~13 GiB RAM senza guadagno chiaro.</text>
+<text x="70" y="500" class="note">Note: shared machine, load average ~2-16 in the two windows (17/12 and 18/12/2026).</text>
+<text x="70" y="515" class="note">Standard layer offload (CUDA -ngl 4/8/10) does not improve decode; -ngl 99 -cmoe keeps experts on CPU and moves attention/KV to GPU: decode ~9.4-11.3 t/s.</text>
+<text x="70" y="530" class="note">-cmoe adopted in production on 18/12/2026 after OpenCode validation. -ncmoe 44/43 OOM; -ncmoe 46 slower; --load-mode none ~13 GiB RAM, no clear gain.</text>
 </svg>
