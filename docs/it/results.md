@@ -255,14 +255,22 @@ Confronti tra quantizzazioni:
 - **Qwen4-35B-A3B**: pesi troppo grandi, PLE letti da SSD, decode più lento:
   scartato.
 
-## 6. Grafico
+## 6. Grafici e riassunto generato
 
 ![Decode e VRAM per configurazione GPU](../../results/gpu-offload.it.svg)
 
 L'SVG è generato in modo deterministico da `results/gpu-offload.csv` con
-`bench/plot_gpu_svg.py`; la versione inglese è `results/gpu-offload.svg`.
-Nota: il grafico include le run calde di test del 18/12/2026
-(`cuda-cmoe-ngl99` e il ripetuto) e la serie di produzione `-cmoe`
+`bench/plot_gpu_svg.py`; le barre sono mediane, i baffi min–max e le etichette
+includono la numerosità delle run calde. La versione inglese è
+`results/gpu-offload.svg`. Nota: il grafico include le run calde di test del
+18/12/2026 (`cuda-cmoe-ngl99` e il ripetuto) e la serie di produzione `-cmoe`
 (`cuda-cmoe-prod`, 3 run calde), insieme ai risultati dell'offload standard
 del 17/12/2026; le righe `-ncmoe` e `--load-mode none` sono visibili in
 `results/gpu-offload.csv`.
+
+`results/summary.md` è una tabella generata di mediane, min–max, quartili
+Q1–Q3 del decode e conteggi per ogni gruppo in `results/benchmarks.csv`
+(`bench/summarize.py`). `results/experiments.svg` e `results/experiments.it.svg`
+(generati da `bench/plot_experiments_svg.py`) mostrano mediane prefill e decode
+con baffi min–max e conteggi per le configurazioni di confronto principali.
+Tutti gli artefatti generati sono verificati da `make check`.

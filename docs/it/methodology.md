@@ -26,9 +26,19 @@ stabile entro i vincoli di memoria e temperatura.
 
 ## Protocollo dei test
 
-1. **Un solo server alla volta**: fermato `llm-coder` di produzione prima dei
-   test GPU; container temporaneo `ai-bench` su `127.0.0.1:18081`, rimosso a
-   fine test.
+1. **Un solo server alla volta e preflight dei lanciatori**: `llm-coder` di
+   produzione viene fermato prima dei test GPU; il container temporaneo ascolta
+   su `127.0.0.1:18081` e viene rimosso a fine test. Prima dell'avvio,
+   `bench/lib_safety.sh` verifica lo SHA256 del modello rispetto al digest
+   atteso (override `MODEL_SHA256`), rifiuta di partire se il container di
+   produzione `ai-coder` è attivo (`BENCH_ALLOW_PROD=1` lo consente con un
+   avviso), richiede nome container univoco libero (`BENCH_CONTAINER`, default
+   `ai-bench-$$`) e porta libera, e controlla almeno 16 GiB di RAM disponibile
+   (`BENCH_MIN_AVAIL_GB`) e, per le run GPU, 3000 MiB di VRAM libera
+   (`BENCH_MIN_VRAM_MIB`). `BENCH_SKIP_VERIFY=1` e
+   `BENCH_SKIP_RESOURCE_CHECK=1` sono scorciatoie diagnostiche esplicite; i
+   container sono etichettati `opencode.benchmark=1` e rimossi da un trap
+   `EXIT`.
 2. **Stessi flag di base** tra configurazioni confrontate:
   `-c 32768 -ctk q8_0 -ctv q8_0 -t 6 --parallel 1 --jinja`.
 3. **Sweep CPU (ik_llama.cpp)**:
@@ -74,6 +84,47 @@ stabile entro i vincoli di memoria e temperatura.
    (`docker stats`), VRAM/utilità/temp (`nvidia-smi`), errori del server e
    tempi della richiesta dalla risposta del server.
 
+## Harness A/B controbilanciato (`bench/bench_ab.py`)
+
+`bench/bench_ab.py` confronta la configurazione di produzione CUDA
+`-ngl 99 -cmoe` con il fallback CPU-only `ik` alternando l'ordine tra i cicli
+(`cmoe,cpu` sui cicli dispari, `cpu,cmoe` sui pari). Richiede almeno due cicli
+e almeno due run per invocazione del lanciatore; la run 1 è fredda ed è esclusa
+dalle statistiche calde, mentre le run 2+ vengono aggregate per configurazione.
+Per ogni ciclo riporta i delta accoppiati delle mediane calde (`cmoe − cpu`) di
+decode e prefill e il rapporto del decode. Ogni invocazione avvia un solo
+container temporaneo, viene fermata prima della successiva e passa dal preflight
+condiviso. Output grezzo dei lanciatori, log stderr e artefatti
+autocontenuti `*-summary.json` / `*-summary.md` sono scritti sotto `--log-dir`
+(default `results/raw`); `--dry-run` stampa la pianificazione senza avviare
+nulla. Le run A/B live non fanno parte dei CSV attuali (vedi
+[`limitations.md`](limitations.md)).
+
+## Valutazione funzionale automatica (`bench/agent_eval.py`)
+
+`bench/agent_eval.py` offre smoke test ripetibili contro un server locale e
+un'installazione OpenCode attivi. La suite predefinita `api` chiama
+`/v1/chat/completions` con:
+
+- `plain`: risposta in italiano a “Rispondi esattamente con la parola OK.”;
+- `tool`: il function calling nativo deve restituire
+  `finish_reason: tool_calls` con una chiamata `write` valida per
+  `eval_ok.txt` contenente `OK`;
+- `multi`: recall in due turni del codice `LUNA-742`;
+- `long`: prompt needle-in-a-haystack da 24.000 token di default (testo di
+  riempimento con il codice `ALBA-9317` a metà); la risposta deve contenere il
+  codice e `usage.prompt_tokens` deve essere almeno metà del target.
+
+La suite opzionale `opencode` usa `opencode run --format json` headless in una
+directory temporanea isolata: `plain` verifica la risposta OK, `file` verifica
+che `eval_ok.txt` sia scritto con `OK`, e il caso opzionale `failed_fetch`
+(dipende dalla rete) verifica che un fetch 404 termini con una risposta finale
+chiara senza loop di retry. Ogni caso registra secondi trascorsi e dettagli
+diagnostici, il processo esce non-zero se un caso fallisce e `--output` scrive
+lo stesso report JSON. L'harness non modifica file del repository ed è
+escluso intenzionalmente da `make check` perché richiede server o binario
+OpenCode attivi.
+
 ## Perché i numeri assoluti variano
 
 La macchina non era dedicata: durante le finestre di test giravano altri
@@ -94,6 +145,10 @@ ripetere più cicli contro-bilanciati e riportare mediana e dispersione.
   sistema, tool call, rete per `websearch`); la validazione del 18/12/2026 ha
   registrato solo tempi di singole sessioni per quattro interazioni di base.
 - Test con un modello diverso o con GPU da ≥16 GB.
+- Una run pubblicata dei nuovi harness A/B controbilanciato o di valutazione
+  agente: la loro logica è coperta da unit test e dry-run, ma le misure
+  archiviate in questa revisione sono le precedenti finestre del
+  17/18/20-12-2026.
 
 ## Validazione automatica
 
@@ -102,13 +157,26 @@ pull request):
 
 - `bench/validate_repo.py` verifica schema CSV, intervalli numerici, gruppi di
   timing completi o vuoti, riferimenti ai log grezzi, link Markdown locali,
-  parità documentazione EN/IT e cerca percorsi privati o credenziali in
-  docs/config pubbliche;
+  parità documentazione EN/IT e cerca percorsi personali o pattern di
+  credenziali in ogni file di testo versionato (docs, script, configurazioni,
+  dati e SVG). Chiama anche `bench/raw_logs.py` per far corrispondere ogni riga
+  CSV a esattamente una misura registrata o a un marker `START_FAIL`,
+  controllando i campi di contesto del log e richiedendo motivazioni esplicite
+  in `results/raw/provenance-exceptions.json` per le integrazioni storiche.
 - `python3 -m unittest discover -s tests -v` esegue unit test su client
-  benchmark, validatore e generazione SVG deterministica;
-- `shellcheck -x` analizza tutti gli script shell;
-- `python3 bench/plot_gpu_svg.py --check` verifica che entrambi i grafici SVG
-  versionati corrispondano a `results/gpu-offload.csv`.
+  benchmark, parser di provenienza, pianificazione/riassunti A/B, valutazione
+  agente (server HTTP e CLI OpenCode finti), validatori e generazione
+  deterministica di SVG/riassunto.
+- `shellcheck -x` analizza tutti gli script shell.
+- `python3 bench/plot_gpu_svg.py --check` e
+  `python3 bench/plot_experiments_svg.py --check` verificano tutti i grafici
+  SVG versionati; `python3 bench/summarize.py --format markdown --check`
+  verifica `results/summary.md`; `python3 -m compileall -q bench tests`
+  controlla la sintassi.
+
+La CI fissa le versioni delle action a SHA di commit, usa permessi in sola
+lettura, annulla le run superate e applica un timeout; Dependabot gestisce gli
+aggiornamenti settimanali delle GitHub Actions.
 
 Gli sweep grezzi e gli script legacy restano invariati in `bench/legacy/` e
 `results/raw/`; eventuali errori di validazione si correggono nei dati curati,

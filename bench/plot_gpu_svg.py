@@ -37,7 +37,7 @@ SERIES = [
 TEXTS = {
     "en": {
         "title": "GPU offload: only MoE-aware (-cmoe) improves decode (Qwen3-30B-A3B IQ3_M, 4 GB VRAM)",
-        "subtitle": "917-token prompt, 64 generated tokens, 32k context, KV q8_0, 6 threads",
+        "subtitle": "917-token prompt, 64 generated tokens, 32k context, KV q8_0, 6 threads; bars = median, whiskers = min-max, label includes n",
         "decode_title": "Decode, median of warm runs (tokens/s; higher is better)",
         "vram_title": "VRAM at load (MiB; limit 4096)",
         "svg_title": "MoE-aware GPU offload: -cmoe improves decode; standard -ngl does not",
@@ -59,7 +59,7 @@ TEXTS = {
     },
     "it": {
         "title": "Offload GPU: solo il MoE-aware (-cmoe) migliora il decode (Qwen3-30B-A3B IQ3_M, 4 GB VRAM)",
-        "subtitle": "Prompt 917 token, 64 token generati, contesto 32k, KV q8_0, 6 thread",
+        "subtitle": "Prompt 917 token, 64 token generati, contesto 32k, KV q8_0, 6 thread; barre = mediana, baffi = min-max, etichetta con n",
         "decode_title": "Decode, mediana run calde (token/s, più alto è meglio)",
         "vram_title": "VRAM al caricamento (MiB; limite 4096)",
         "svg_title": "Offload GPU MoE-aware: -cmoe migliora il decode; -ngl standard no",
@@ -87,7 +87,7 @@ def load_rows(path: Path = CSV_PATH) -> list[dict[str, str]]:
         return list(csv.DictReader(handle))
 
 
-def aggregate(rows: list[dict[str, str]]) -> list[tuple[str, float, int]]:
+def aggregate(rows: list[dict[str, str]]) -> list[dict[str, object]]:
     decode: dict[str, list[float]] = defaultdict(list)
     vram: dict[str, int] = {}
     for date, configs, label in SERIES:
@@ -106,10 +106,20 @@ def aggregate(rows: list[dict[str, str]]) -> list[tuple[str, float, int]]:
             ):
                 continue
             decode[label].append(float(row["tg_tps"]))
-    bars = []
+    bars: list[dict[str, object]] = []
     for _, _, label in SERIES:
         if decode[label]:
-            bars.append((label, statistics.median(decode[label]), vram.get(label, 0)))
+            values = decode[label]
+            bars.append(
+                {
+                    "label": label,
+                    "median": statistics.median(values),
+                    "min": min(values),
+                    "max": max(values),
+                    "n": len(values),
+                    "vram": vram.get(label, 0),
+                }
+            )
     return bars
 
 
@@ -127,7 +137,7 @@ def build_svg(rows: list[dict[str, str]], lang: str = "en") -> str:
     def panel(
         x0: float,
         title: str,
-        values: list[tuple[str, float]],
+        values: list[tuple[str, float, float, float, int]],
         vmax: float,
         color: str,
         unit: str,
@@ -151,25 +161,43 @@ def build_svg(rows: list[dict[str, str]], lang: str = "en") -> str:
         n = len(values)
         slot = plot_w / n
         bar_width = slot * 0.62
-        for i, (label, value) in enumerate(values):
+        for i, (label, value, value_min, value_max, count) in enumerate(values):
             bx = x0 + slot * i + (slot - bar_width) / 2
             bh = max(0.0, value / vmax * plot_h)
             by = margin_top + plot_h - bh
             out.append(
                 f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bar_width:.1f}" height="{bh:.1f}" rx="3" fill="{color}"/>'
             )
+            center = bx + bar_width / 2
+            hi_y = margin_top + plot_h - min(vmax, value_max) / vmax * plot_h
+            lo_y = margin_top + plot_h - min(vmax, value_min) / vmax * plot_h
             out.append(
-                f'<text x="{bx + bar_width / 2:.1f}" y="{by - 6:.1f}" text-anchor="middle" class="value">{fmt.format(value)} {unit}</text>'
+                f'<line x1="{center:.1f}" y1="{hi_y:.1f}" x2="{center:.1f}" y2="{lo_y:.1f}" class="whisker"/>'
             )
-            lx = bx + bar_width / 2
+            out.append(
+                f'<line x1="{center - 4:.1f}" y1="{hi_y:.1f}" x2="{center + 4:.1f}" y2="{hi_y:.1f}" class="whisker"/>'
+            )
+            out.append(
+                f'<line x1="{center - 4:.1f}" y1="{lo_y:.1f}" x2="{center + 4:.1f}" y2="{lo_y:.1f}" class="whisker"/>'
+            )
+            out.append(
+                f'<text x="{center:.1f}" y="{hi_y - 7:.1f}" text-anchor="middle" class="value">{fmt.format(value)} {unit} (n={count})</text>'
+            )
+            lx = center
             ly = margin_top + plot_h + 12
             out.append(
                 f'<text x="{lx:.1f}" y="{ly:.1f}" text-anchor="end" class="label" transform="rotate(-42 {lx:.1f} {ly:.1f})">{html.escape(label)}</text>'
             )
         return "\n".join(out)
 
-    decode_values = [(label, val) for label, val, _ in bars]
-    vram_values = [(label, val) for label, _, val in bars]
+    decode_values = [
+        (str(bar["label"]), float(bar["median"]), float(bar["min"]), float(bar["max"]), int(bar["n"]))
+        for bar in bars
+    ]
+    vram_values = [
+        (str(bar["label"]), float(bar["vram"]), float(bar["vram"]), float(bar["vram"]), int(bar["n"]))
+        for bar in bars
+    ]
     left = panel(
         margin_left,
         text["decode_title"],
@@ -205,6 +233,7 @@ def build_svg(rows: list[dict[str, str]], lang: str = "en") -> str:
   .value {{ font: 600 10px system-ui, -apple-system, Segoe UI, sans-serif; fill: #111827; }}
   .grid {{ stroke: #e5e7eb; stroke-width: 1; }}
   .axis {{ stroke: #9ca3af; stroke-width: 1.2; }}
+  .whisker {{ stroke: #111827; stroke-width: 1.1; }}
   .note {{ font: 10px system-ui, -apple-system, Segoe UI, sans-serif; fill: #6b7280; }}
 </style>
 <text x="{margin_left}" y="32" class="h1">{html.escape(text["title"])}</text>

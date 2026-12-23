@@ -25,9 +25,18 @@ within memory and temperature constraints.
 
 ## Test protocol
 
-1. **One server at a time**: production `llm-coder` was stopped before GPU
-   tests; temporary container `ai-bench` on `127.0.0.1:18081`, removed after
-   each test.
+1. **One server at a time and launcher preflight**: production `llm-coder` is
+   stopped before GPU tests; the temporary container listens on
+   `127.0.0.1:18081` and is removed after each test. Before starting,
+   `bench/lib_safety.sh` verifies the model SHA256 against the expected digest
+   (`MODEL_SHA256` override), refuses to run while production `ai-coder` is
+   active (`BENCH_ALLOW_PROD=1` overrides with a warning), requires a free
+   unique container name (`BENCH_CONTAINER`, default `ai-bench-$$`) and port,
+   and checks at least 16 GiB available RAM (`BENCH_MIN_AVAIL_GB`) and, for
+   GPU runs, 3000 MiB free VRAM (`BENCH_MIN_VRAM_MIB`). `BENCH_SKIP_VERIFY=1`
+   and `BENCH_SKIP_RESOURCE_CHECK=1` are explicit diagnostic escape hatches;
+   containers are labeled `opencode.benchmark=1` and removed by an `EXIT`
+   trap.
 2. **Same base flags** across compared configurations:
    `-c 32768 -ctk q8_0 -ctv q8_0 -t 6 --parallel 1 --jinja`.
 3. **CPU sweeps (`ik_llama.cpp`)**:
@@ -71,6 +80,46 @@ within memory and temperature constraints.
    RAM (`docker stats`), VRAM/utilisation/temperature (`nvidia-smi`), server
    errors, and request timings from the server response.
 
+## Counterbalanced A/B harness (`bench/bench_ab.py`)
+
+`bench/bench_ab.py` runs the production CUDA `-ngl 99 -cmoe` configuration
+against the CPU-only `ik` fallback with alternating order between cycles
+(`cmoe,cpu` on odd cycles, `cpu,cmoe` on even cycles). It requires at least two
+cycles and at least two runs per launcher invocation; run 1 is the cold run and
+is excluded from warm statistics, while runs 2+ are pooled per configuration.
+For each cycle it reports the paired warm median deltas (`cmoe − cpu`) for
+decode and prefill plus the decode ratio. Each invocation starts one temporary
+container, is stopped before the next starts, and goes through the shared
+preflight checks above. Raw launcher output, stderr logs and self-contained
+`*-summary.json` / `*-summary.md` artifacts are written under `--log-dir`
+(default `results/raw`); `--dry-run` prints the schedule without starting
+anything. Live A/B results are not part of the current CSV (see
+[`limitations.md`](limitations.md)).
+
+## Automated functional evaluation (`bench/agent_eval.py`)
+
+`bench/agent_eval.py` provides repeatable smoke tests against a running local
+server and OpenCode installation. The default `api` suite calls
+`/v1/chat/completions` with:
+
+- `plain`: Italian answer to “Rispondi esattamente con la parola OK.”;
+- `tool`: native function calling must return `finish_reason: tool_calls` with
+  a valid `write` call requesting `eval_ok.txt` containing `OK`;
+- `multi`: two-turn recall of the code `LUNA-742`;
+- `long`: a needle-in-a-haystack prompt targeting 24,000 tokens by default
+  (filler text with the code `ALBA-9317` near the middle); the answer must
+  contain the code and the response `usage.prompt_tokens` must be at least
+  half the target.
+
+The optional `opencode` suite uses headless `opencode run --format json` in an
+isolated temporary directory: `plain` checks the OK answer, `file` checks that
+`eval_ok.txt` is written with `OK`, and the optional `failed_fetch` case
+(network-dependent) checks that a 404 fetch ends in a clear final answer with
+no retry loop. Every case records elapsed seconds and diagnostic details, the
+process exits non-zero if any case fails, and `--output` writes the same JSON
+report. The harness never edits repository files and is intentionally excluded
+from `make check` because it requires a live model server or OpenCode binary.
+
 ## Why absolute numbers vary
 
 The machine was not dedicated: other processes ran during test windows (load
@@ -91,6 +140,10 @@ median and spread.
   calls and network for `websearch`); the 2026-12-18 validation recorded only
   single-session times for four basic interactions.
 - Tests with a different model or a GPU with ≥16 GB VRAM.
+- A published run of the new counterbalanced A/B or automated agent-eval
+  harnesses: their logic is covered by unit tests and dry-run checks, but the
+  archived measurements in this revision are the earlier 2026-12-17/18/20
+  windows.
 
 ## Automated validation
 
@@ -99,13 +152,25 @@ and pull request):
 
 - `bench/validate_repo.py` verifies the CSV schema, numeric ranges, complete or
   blank timing groups, raw-log references, local Markdown links, EN/IT
-  documentation parity and scans public docs/configs for private paths or
-  credentials.
+  documentation parity and scans every versioned text file (docs, scripts,
+  configs, data and SVG) for personal paths or credential patterns. It also
+  calls `bench/raw_logs.py` to match every CSV row to exactly one logged
+  measurement or `START_FAIL` marker, checking logged context fields and
+  requiring explicit documented reasons in
+  `results/raw/provenance-exceptions.json` for historical supplements.
 - `python3 -m unittest discover -s tests -v` runs unit tests for the benchmark
-  client, the validator and deterministic SVG generation.
+  client, provenance parser, A/B scheduling/summaries, agent evaluation (fake
+  HTTP server and fake OpenCode CLI), validators and deterministic SVG/summary
+  generation.
 - `shellcheck -x` lints all shell scripts.
-- `python3 bench/plot_gpu_svg.py --check` verifies that both committed SVG
-  charts match `results/gpu-offload.csv`.
+- `python3 bench/plot_gpu_svg.py --check` and
+  `python3 bench/plot_experiments_svg.py --check` verify all committed SVG
+  charts; `python3 bench/summarize.py --format markdown --check` verifies
+  `results/summary.md`; `python3 -m compileall -q bench tests` checks syntax.
+
+CI pins action versions to commit SHAs, uses read-only permissions, cancels
+superseded runs and enforces a timeout; Dependabot tracks weekly GitHub Actions
+updates.
 
 The raw sweeps and legacy scripts are kept unchanged under `bench/legacy/` and
 `results/raw/`; validation failures are fixed in the curated data, docs or

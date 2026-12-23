@@ -9,7 +9,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "bench"))
 
+import plot_experiments_svg  # noqa: E402
 import plot_gpu_svg  # noqa: E402
+import raw_logs  # noqa: E402
 import summarize  # noqa: E402
 import validate_repo  # noqa: E402
 
@@ -20,6 +22,11 @@ class RepositoryValidationTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertGreater(stats["benchmark_rows"], 0)
         self.assertGreater(stats["raw_logs"], 0)
+        self.assertEqual(
+            stats["measurements_verified"] + stats["start_failures_verified"],
+            stats["benchmark_rows"],
+        )
+        self.assertGreater(stats["context_fields_verified"], 0)
         self.assertGreater(stats["markdown_files"], 0)
 
     def test_csv_rejects_missing_raw_log(self) -> None:
@@ -77,6 +84,45 @@ class RepositoryValidationTests(unittest.TestCase):
         errors = validate_repo.validate_gpu_subset(base_rows, gpu_rows)
         self.assertEqual(len(errors), 1)
 
+    def test_raw_logs_verify_context_and_reject_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            raw_dir = root / "results" / "raw"
+            raw_dir.mkdir(parents=True)
+            log_path = raw_dir / "sample.log"
+            log_path.write_text(
+                "load mem=2.500GiB/30.98GiB vram=[2731 MiB, 0 %, 58, 11.55 W]\n"
+                'run1 load=1.35 {"wall": 12.5, "prompt_n": 917, "pp_tps": 130.0, '
+                '"gen_n": 64, "tg_tps": 11.0}\n',
+                encoding="utf-8",
+            )
+            row = {column: "" for column in validate_repo.CSV_COLUMNS}
+            row.update(
+                {
+                    "date": "2026-12-20",
+                    "experiment": "test",
+                    "config": "cfg",
+                    "run": "1",
+                    "load_avg_1m": "1.35",
+                    "mem_gib": "2.500",
+                    "mem_total_gib": "30.98",
+                    "vram_mib": "2731",
+                    "temp_c": "58",
+                    "prompt_n": "917",
+                    "gen_n": "64",
+                    "wall_s": "12.5",
+                    "pp_tps": "130.0",
+                    "tg_tps": "11.0",
+                    "raw_log": "results/raw/sample.log",
+                }
+            )
+            stats, errors = raw_logs.verify_rows([row], root)
+            self.assertEqual(errors, [])
+            self.assertEqual(stats["measurements_verified"], 1)
+            bad = dict(row, tg_tps="9.99")
+            _, bad_errors = raw_logs.verify_rows([bad], root)
+            self.assertTrue(any("no matching raw-log measurement" in e for e in bad_errors))
+
 
 class GeneratedArtifactsTests(unittest.TestCase):
     def test_charts_are_deterministic_and_match_committed_files(self) -> None:
@@ -89,12 +135,28 @@ class GeneratedArtifactsTests(unittest.TestCase):
         self.assertIn("GPU offload", plot_gpu_svg.build_svg(rows, "en"))
         self.assertIn("Offload GPU", plot_gpu_svg.build_svg(rows, "it"))
 
+    def test_experiment_charts_are_deterministic_and_match_committed_files(self) -> None:
+        rows = plot_experiments_svg.load_rows()
+        for lang, path in plot_experiments_svg.OUTPUTS.items():
+            expected = plot_experiments_svg.build_svg(rows, lang)
+            self.assertEqual(expected, plot_experiments_svg.build_svg(rows, lang))
+            self.assertTrue(path.is_file())
+            self.assertEqual(path.read_text(encoding="utf-8"), expected)
+        self.assertIn("prefill", plot_experiments_svg.build_svg(rows, "en").lower())
+        self.assertIn("prefill", plot_experiments_svg.build_svg(rows, "it").lower())
+
     def test_summarize_reports_experiment_groups(self) -> None:
         summary = summarize.summarize(summarize.DEFAULT_CSV)
         self.assertGreater(len(summary), 0)
         table = summarize.format_table(summary)
         self.assertIn("experiment", table)
         self.assertIn("tg_med", table)
+        markdown = summarize.format_markdown(summary)
+        self.assertIn("Decode Q1–Q3", markdown)
+        self.assertEqual(
+            summarize.DEFAULT_SUMMARY_MD.read_text(encoding="utf-8"),
+            markdown,
+        )
 
 
 if __name__ == "__main__":

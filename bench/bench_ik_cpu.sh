@@ -11,11 +11,17 @@
 #   BENCH_PORT       default: 18081
 #   BENCH_LOG_DIR    default: $TMPDIR (or /tmp)
 #   BENCH_BASE_FLAGS default: legacy sweep baseline (no -ub 1024, no -cram)
+#   BENCH_CONTAINER default: unique name ai-bench-$$
+#   MODEL_SHA256   expected model digest (override for forks)
+#   BENCH_ALLOW_PROD default: 0 (refuse if production container ai-coder runs)
+#   BENCH_SKIP_VERIFY=1 / BENCH_SKIP_RESOURCE_CHECK=1 escape hatches
 #
 # The production configuration adds: -ub 1024 -cram 2048
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=bench/lib_safety.sh
+. "$SCRIPT_DIR/lib_safety.sh"
 AI_ROOT="${AI_ROOT:-$HOME/ai}"
 MODEL_FILE="${MODEL_FILE:-$AI_ROOT/models/Huihui-Qwen3-30B-A3B-Instruct-2507-abliterated.i1-IQ3_M.gguf}"
 IK_DIR="${IK_DIR:-$AI_ROOT/bin/ik}"
@@ -23,6 +29,7 @@ LLM_IMAGE="${LLM_IMAGE:-ghcr.io/ggml-org/llama.cpp:full-cuda@sha256:ddaf345ef682
 PORT="${BENCH_PORT:-18081}"
 LOG_DIR="${BENCH_LOG_DIR:-${TMPDIR:-/tmp}}"
 RUNS="${BENCH_RUNS:-1}"
+CONTAINER="${BENCH_CONTAINER:-ai-bench-$$}"
 NAME="${1:?usage: bench_ik_cpu.sh NAME [extra llama-server flags...]}"
 shift
 BASE_FLAGS=(-ngl 0 -c 32768 -ctk q8_0 -ctv q8_0 -t 6 --parallel 1 --jinja -rtr)
@@ -33,14 +40,14 @@ fi
 MODEL_DIR="$(dirname "$MODEL_FILE")"
 MODEL_BASENAME="$(basename "$MODEL_FILE")"
 mkdir -p "$LOG_DIR"
-docker rm -f ai-bench >/dev/null 2>&1 || true
+preflight_benchmark "$MODEL_FILE" cpu "$CONTAINER" "$PORT"
 
 cleanup() {
-  docker rm -f ai-bench >/dev/null 2>&1 || true
+  docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
-docker run -d --name ai-bench -p "127.0.0.1:${PORT}:8080" \
+docker run -d --name "$CONTAINER" --label opencode.benchmark=1 -p "127.0.0.1:${PORT}:8080" \
   -v "$MODEL_DIR":/models:ro -v "$IK_DIR":/ik:ro \
   --entrypoint /bin/bash "$LLM_IMAGE" \
   -c "export LD_LIBRARY_PATH=/ik ${BENCH_ENV:-}; exec /ik/llama-server -m '/models/${MODEL_BASENAME}' ${BASE_FLAGS[*]} $* --host 0.0.0.0 --port 8080" \
@@ -53,20 +60,20 @@ for _ in $(seq 1 120); do
     ok=1
     break
   fi
-  if ! docker ps --format '{{.Names}}' | grep -qx ai-bench; then
+  if ! docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
     echo "$NAME START_FAIL"
-    docker logs ai-bench 2>&1 | tail -8 || true
+    docker logs "$CONTAINER" 2>&1 | tail -8 || true
     exit 1
   fi
   sleep 1
 done
 if [ "$ok" != 1 ]; then
   echo "$NAME HEALTH_FAIL"
-  docker logs ai-bench 2>&1 | tail -8 || true
+  docker logs "$CONTAINER" 2>&1 | tail -8 || true
   exit 1
 fi
 
-mem="$(docker stats --no-stream --format '{{.MemUsage}}' ai-bench 2>/dev/null | tr -d ' ' || true)"
+mem="$(docker stats --no-stream --format '{{.MemUsage}}' "$CONTAINER" 2>/dev/null | tr -d ' ' || true)"
 for run in $(seq 1 "$RUNS"); do
   printf '%s run%s load=%s mem=%s ' "$NAME" "$run" "$(cut -d' ' -f1 /proc/loadavg)" "$mem"
   MODEL="/models/${MODEL_BASENAME}" LD_LIBRARY_PATH="" BASE="http://127.0.0.1:${PORT}" \

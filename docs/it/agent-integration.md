@@ -74,5 +74,32 @@ esistenti con `oldString` non vuoto e una riproduzione fedele dei contenuti dei
 tool. Dopo questo aggiornamento, una verifica di creazione file (`write` su
 `new.txt` con `OK`) è riuscita direttamente in 28 s con 1 chiamata tool.
 
-Questi sono test qualitativi, non benchmark ripetuti; i log delle sessioni non
-sono inclusi per non esporre contenuti di lavoro.
+## Valutazione funzionale automatica
+
+`bench/agent_eval.py` trasforma i controlli di base qui sopra in una suite di
+smoke test ripetibile:
+
+```sh
+# Suite API contro un llama-server locale (casi default: plain, tool, multi, long)
+python3 bench/agent_eval.py --suite api --base http://127.0.0.1:8081
+
+# Suite OpenCode headless in una directory temporanea isolata
+python3 bench/agent_eval.py --suite opencode --cases plain,file
+# Controllo opzionale di non-retry su fetch fallito (dipende dalla rete)
+python3 bench/agent_eval.py --suite opencode --cases failed_fetch
+```
+
+La suite API verifica la risposta italiana `OK`, il JSON nativo `tool_calls`
+per una richiesta `write` (`eval_ok.txt` = `OK`), il recall in due turni
+(`LUNA-742`) e una completion needle-in-a-haystack da 24k token (`ALBA-9317`,
+con controllo dei `prompt_tokens` restituiti). La suite OpenCode esegue
+`opencode run --format json` in una directory temporanea e verifica la risposta
+semplice, la creazione file con il tool `write` e, opzionalmente, che un fetch
+404 termini con una risposta finale chiara senza retry. `--output` salva i
+risultati JSON; l'exit code è non-zero se un caso fallisce. Lo script non
+modifica file del repository e resta fuori da `make check` perché richiede un
+modello o un'installazione OpenCode attivi.
+
+Questi controlli manuali e automatici sono smoke test qualitativi, non
+benchmark ripetuti; i log delle sessioni non sono inclusi per non esporre
+contenuti di lavoro.

@@ -45,12 +45,19 @@ esperti (`-ncmoe 44/43`) va in OOM e `-ncmoe 46` è più lento.
 - `results/gpu-offload.csv`, `results/gpu-offload.svg` (grafico inglese) e
   `results/gpu-offload.it.svg` (grafico italiano) — dataset e grafici generati
   sul confronto GPU.
-- `bench/` — client, lanciatori CPU/GPU, fingerprint, riassunto, generatore
-  grafici e validatore del repository; script originali degli sweep in
-  `bench/legacy/`.
+- `results/summary.md`, `results/experiments.svg` e
+  `results/experiments.it.svg` — riassunto generato della dispersione per
+  gruppo e grafici di panoramica bilingui.
+- `results/raw/provenance-exceptions.json` — motivazioni esplicite per i campi
+  storici di contesto registrati fuori dal log grezzo.
+- `bench/` — client, lanciatori CPU/GPU con preflight di sicurezza, verificatore
+  di provenienza dei log grezzi, harness A/B controbilanciato, valutazione
+  funzionale dell'agente, fingerprint, generatori di riassunto/grafici e
+  validatore del repository; script originali degli sweep in `bench/legacy/`.
 - `configs/` — flag del server di produzione e prompt agente OpenCode.
-- `tests/`, `Makefile`, `.github/workflows/ci.yml` — controlli automatici di
-  dati/documentazione/script e CI.
+- `tests/`, `Makefile`, `.github/workflows/ci.yml`, `.github/dependabot.yml` —
+  controlli automatici di dati/documentazione/script, CI e aggiornamenti
+  dipendenze.
 - Licenza: MIT per il codice, CC-BY-4.0 per documentazione e dati.
 
 ## Risultati chiave
@@ -94,14 +101,36 @@ BENCH_LOG_DIR="$PWD/results/raw" BENCH_RUNS=3 \
   bench/bench_cuda_gpu.sh cuda-cmoe -ngl 99 -cmoe -ub 1024 -cram 2048 \
   | tee results/raw/cuda-cmoe.log
 
-# 4) Riassunto dei CSV
+# 4) Riassunto dei CSV e rigenerazione degli artefatti deterministici
 python3 bench/summarize.py
+python3 bench/summarize.py --format markdown --output results/summary.md
+python3 bench/plot_gpu_svg.py
+python3 bench/plot_experiments_svg.py
+
+# 5) Pianifica o esegui un A/B controbilanciato (produzione ferma)
+python3 bench/bench_ab.py --dry-run
+python3 bench/bench_ab.py --cycles 3 --runs 2 --log-dir results/raw
+
+# 6) Controlli funzionali su server locale attivo / OpenCode
+python3 bench/agent_eval.py --suite api --base http://127.0.0.1:8081
+python3 bench/agent_eval.py --suite opencode --cases plain,file
 ```
 
 Variabili supportate da lanciatori e fingerprint: `AI_ROOT`, `MODEL_FILE`,
 `IK_DIR`, `LLM_IMAGE`, `BENCH_PORT`, `BENCH_LOG_DIR`, `BENCH_RUNS`,
-`BENCH_BASE_FLAGS`. I log e i CSV presenti qui sono quelli misurati il
-17/12/2026, 18/12/2026 e 20/12/2026.
+`BENCH_BASE_FLAGS`, `BENCH_CONTAINER`, `BENCH_ENV`, `PROD_CONTAINER`. Prima di
+avviare un container, `bench/lib_safety.sh` verifica lo SHA256 del modello
+(`MODEL_SHA256` sovrascrive il digest atteso), rifiuta di partire se il
+container di produzione `ai-coder` è attivo (`BENCH_ALLOW_PROD=1` lo consente
+con un avviso), richiede nome container e porta liberi e controlla la RAM
+disponibile (`BENCH_MIN_AVAIL_GB`, default 16 GiB) e la VRAM libera per le run
+GPU (`BENCH_MIN_VRAM_MIB`, default 3000 MiB). `BENCH_SKIP_VERIFY=1`,
+`BENCH_SKIP_RESOURCE_CHECK=1` e `BENCH_ALLOW_PROD=1` stampano un avviso e sono
+pensati solo per diagnostica controllata. I log e i CSV presenti qui sono
+quelli misurati il 17/12/2026, 18/12/2026 e 20/12/2026; gli harness puliti
+A/B e di valutazione agente sono inclusi e coperti da unit test, ma la
+pubblicazione di run live è rimandata a una finestra tranquilla (vedi
+[`docs/it/limitations.md`](docs/it/limitations.md)).
 
 ## Validazione e controlli di qualità
 
@@ -111,14 +140,28 @@ make check
 
 `make check` esegue gli stessi controlli di GitHub Actions:
 
-- `bench/validate_repo.py` valida schemi CSV e campi numerici, riferimenti ai
-  log grezzi, link Markdown locali, parità documentazione EN/IT e cerca
-  percorsi privati o credenziali in docs/config pubbliche;
-- `python3 -m unittest discover -s tests -v` testa client benchmark,
-  validatori e generatore grafici;
+- `bench/validate_repo.py` valida schemi CSV e campi numerici, link Markdown
+  locali, parità documentazione EN/IT e cerca percorsi personali o pattern di
+  credenziali in ogni file di testo versionato (docs, script, configurazioni,
+  dati e SVG); esegue anche la verifica di provenienza riga per riga di
+  `bench/raw_logs.py` (117 misure e 3 avvii falliti rispetto ai log grezzi
+  referenziati, con integrazioni di contesto solo se dichiarate in
+  `results/raw/provenance-exceptions.json`);
+- `python3 -m unittest discover -s tests -v` testa client benchmark, parser di
+  provenienza, ordinamento/riassunti A/B, valutazione agente (server HTTP e CLI
+  OpenCode finti), validatori e generazione deterministica di grafici e
+  riassunto;
 - `shellcheck -x` analizza tutti gli script shell;
-- `python3 bench/plot_gpu_svg.py --check` verifica che entrambi i grafici SVG
-  versionati corrispondano a `results/gpu-offload.csv`.
+- `python3 bench/plot_gpu_svg.py --check` e
+  `python3 bench/plot_experiments_svg.py --check` verificano tutti i grafici
+  SVG versionati;
+- `python3 bench/summarize.py --format markdown --check` verifica
+  `results/summary.md` e `python3 -m compileall -q bench tests` controlla la
+  sintassi Python.
+
+GitHub Actions esegue lo stesso `make check` con action fissate a SHA di
+commit, permessi in sola lettura, cancellazione delle run concorrenti e
+timeout; Dependabot propone aggiornamenti settimanali delle GitHub Actions.
 
 Campi dei dataset, convenzioni dei log grezzi e lacune note sono in
 [`docs/it/data-dictionary.md`](docs/it/data-dictionary.md)

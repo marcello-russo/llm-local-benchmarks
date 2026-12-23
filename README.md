@@ -46,12 +46,18 @@ slower.
 - `results/gpu-offload.csv`, `results/gpu-offload.svg` (English chart) and
   `results/gpu-offload.it.svg` (Italian chart) — GPU-focused dataset and
   generated charts.
-- `bench/` — benchmark client, CPU/GPU launchers, fingerprint, summary, chart
-  generator and repository validator; original sweep scripts under
-  `bench/legacy/`.
+- `results/summary.md`, `results/experiments.svg` and
+  `results/experiments.it.svg` — generated per-group dispersion summary and
+  bilingual overview charts.
+- `results/raw/provenance-exceptions.json` — explicit reasons for historical
+  context fields that were recorded outside the raw log.
+- `bench/` — benchmark client, CPU/GPU launchers with safety preflight, raw-log
+  provenance verifier, counterbalanced A/B harness, functional agent
+  evaluation, fingerprint, summary/chart generators and repository validator;
+  original sweep scripts under `bench/legacy/`.
 - `configs/` — production server flags and OpenCode agent prompt.
-- `tests/`, `Makefile`, `.github/workflows/ci.yml` — automated data/docs/script
-  checks and CI.
+- `tests/`, `Makefile`, `.github/workflows/ci.yml`, `.github/dependabot.yml` —
+  automated data/docs/script checks, CI and dependency updates.
 - License: MIT for code, CC-BY-4.0 for documentation and data.
 
 ## Key results
@@ -95,14 +101,35 @@ BENCH_LOG_DIR="$PWD/results/raw" BENCH_RUNS=3 \
   bench/bench_cuda_gpu.sh cuda-cmoe -ngl 99 -cmoe -ub 1024 -cram 2048 \
   | tee results/raw/cuda-cmoe.log
 
-# 4) Summarize CSV data
+# 4) Summarize CSV data and regenerate deterministic artifacts
 python3 bench/summarize.py
+python3 bench/summarize.py --format markdown --output results/summary.md
+python3 bench/plot_gpu_svg.py
+python3 bench/plot_experiments_svg.py
+
+# 5) Plan or run a counterbalanced A/B (production must be stopped)
+python3 bench/bench_ab.py --dry-run
+python3 bench/bench_ab.py --cycles 3 --runs 2 --log-dir results/raw
+
+# 6) Functional checks against a running local server / OpenCode
+python3 bench/agent_eval.py --suite api --base http://127.0.0.1:8081
+python3 bench/agent_eval.py --suite opencode --cases plain,file
 ```
 
 Launchers and fingerprint accept: `AI_ROOT`, `MODEL_FILE`, `IK_DIR`,
 `LLM_IMAGE`, `BENCH_PORT`, `BENCH_LOG_DIR`, `BENCH_RUNS`,
-`BENCH_BASE_FLAGS`. Logs and CSVs in this repo were measured on 2026-12-17,
-2026-12-18 and 2026-12-20.
+`BENCH_BASE_FLAGS`, `BENCH_CONTAINER`, `BENCH_ENV`, `PROD_CONTAINER`.
+Before starting a container, `bench/lib_safety.sh` verifies the model SHA256
+(`MODEL_SHA256` overrides the expected digest), refuses to run while the
+production `ai-coder` container is active (`BENCH_ALLOW_PROD=1` overrides with a
+warning), requires a free unique container name and port, and checks available
+RAM (`BENCH_MIN_AVAIL_GB`, default 16 GiB) and free VRAM (`BENCH_MIN_VRAM_MIB`,
+default 3000 MiB) for GPU runs. `BENCH_SKIP_VERIFY=1` and
+`BENCH_SKIP_RESOURCE_CHECK=1`, as well as `BENCH_ALLOW_PROD=1`, print a warning
+and are intended only for controlled diagnostics. Logs and CSVs in this repo
+were measured on 2026-12-17, 2026-12-18 and 2026-12-20; the clean A/B and agent
+evaluation harnesses are included and unit-tested but their live publication
+runs are left to a quiet window (see [`docs/en/limitations.md`](docs/en/limitations.md)).
 
 ## Validation and quality checks
 
@@ -112,14 +139,26 @@ make check
 
 `make check` runs the same checks as GitHub Actions:
 
-- `bench/validate_repo.py` validates CSV schemas and numeric fields, raw-log
-  references, local Markdown links, EN/IT documentation parity and scans
-  public docs/configs for private paths or credentials;
+- `bench/validate_repo.py` validates CSV schemas and numeric fields, local
+  Markdown links, EN/IT documentation parity and scans every versioned text
+  file (docs, scripts, configs, data and SVG) for personal paths or credential
+  patterns; it also runs the row-by-row provenance check in `bench/raw_logs.py`
+  (117 measurements and 3 startup failures against referenced raw logs, with
+  declared context supplements only in `results/raw/provenance-exceptions.json`);
 - `python3 -m unittest discover -s tests -v` tests the benchmark client,
-  validators and chart generator;
+  provenance parser, A/B ordering/summaries, agent evaluation (fake HTTP server
+  and fake OpenCode CLI), validators and deterministic charts/summary;
 - `shellcheck -x` lints all shell scripts;
-- `python3 bench/plot_gpu_svg.py --check` verifies that both committed SVG
-  charts match `results/gpu-offload.csv`.
+- `python3 bench/plot_gpu_svg.py --check` and
+  `python3 bench/plot_experiments_svg.py --check` verify all committed SVG
+  charts;
+- `python3 bench/summarize.py --format markdown --check` verifies
+  `results/summary.md`, and `python3 -m compileall -q bench tests` checks Python
+  syntax.
+
+GitHub Actions runs the same `make check` with pinned action commit SHAs,
+read-only permissions, concurrency cancellation and a timeout; Dependabot
+proposes weekly GitHub Actions updates.
 
 Dataset fields, raw-log conventions and known gaps are in
 [`docs/en/data-dictionary.md`](docs/en/data-dictionary.md)

@@ -48,6 +48,19 @@ rifatti con l'harness:
 - misura della swap (16 → 6–7 GiB) e del tempo di avvio (~10 s): misure
   operative, non benchmark ripetuti.
 
+## Tracciamento della provenienza
+
+Ogni riga del CSV è confrontata meccanicamente con esattamente una misura del
+log grezzo archiviato (o un marker `START_FAIL`) da `bench/raw_logs.py`, inclusi
+i campi di contesto registrati. Tre log storici (verifica calda di produzione,
+check di produzione da 3617 token ed estratto diagnostico speculative) hanno
+registrato memoria/VRAM fuori dal log; quei campi sono dichiarati con
+motivazioni esplicite in `results/raw/provenance-exceptions.json`, e
+`vram_mib=0` è accettato per le righe CPU-only. Le integrazioni dichiarate
+restano visibili invece di essere unite silenziosamente. I numeri
+storici/qualitativi elencati sopra restano fuori dal CSV perché privi di log
+grezzo.
+
 ## Limiti hardware
 
 - 30 GiB di RAM visibili su 32 GB: un modello da ~15 GB + KV e altri workload
@@ -72,6 +85,17 @@ rifatti con l'harness:
   versioni diverse possono cambiare i kernel CPU.
 - `bench/bench30.py` usa `cache_prompt: false` e richiesta di 64 token; non
   usare `stream` o prompt diversi se si vuole confrontare con questi CSV.
+- I lanciatori verificano lo SHA256 del modello, rifiutano di partire mentre
+  il container di produzione `ai-coder` è attivo (`BENCH_ALLOW_PROD=1` lo
+  consente con un avviso), richiedono nome container univoco e porta libera,
+  controllano RAM e VRAM disponibili e rimuovono all'uscita il proprio
+  container etichettato; vedi [`methodology.md`](methodology.md).
+- `bench/bench_ab.py` (cicli AB/BA controbilanciati, run fredda esclusa) e
+  `bench/agent_eval.py` (smoke test funzionali API e OpenCode) sono forniti per
+  rerun puliti e ripetibili. La loro logica è coperta da unit test e dry-run,
+  ma questa revisione non archivia risultati live dei due harness, quindi i
+  numeri pubblicati restano le precedenti finestre del 17/18/20-12-2026.
 - Per una pubblicazione definitiva conviene rifare gli sweep principali su
-  macchina silenziosa, con almeno 3–5 ripetizioni per configurazione e
-  riportare mediana + intervallo.
+  macchina silenziosa, con almeno 3–5 ripetizioni per configurazione, usare
+  l'harness A/B per il confronto di produzione e riportare mediana +
+  intervallo.

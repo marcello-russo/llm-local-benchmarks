@@ -72,5 +72,30 @@ file. The agent prompt was then updated to require `write` for new files,
 reporting of tool contents. After that update, a new-file write check (`write`
 to `new.txt` with `OK`) succeeded directly in 28 s with 1 tool call.
 
-These are qualitative tests, not repeated benchmarks; session logs are not
-included to avoid exposing work content.
+## Automated functional evaluation
+
+`bench/agent_eval.py` turns the basic checks above into a repeatable local
+smoke suite:
+
+```sh
+# API suite against a local llama-server (default cases: plain, tool, multi, long)
+python3 bench/agent_eval.py --suite api --base http://127.0.0.1:8081
+
+# Headless OpenCode suite in an isolated temporary directory
+python3 bench/agent_eval.py --suite opencode --cases plain,file
+# Optional network-dependent no-retry check on a failing fetch
+python3 bench/agent_eval.py --suite opencode --cases failed_fetch
+```
+
+The API suite checks the Italian `OK` reply, native `tool_calls` JSON for a
+`write` request (`eval_ok.txt` = `OK`), two-turn recall (`LUNA-742`), and a
+24k-token needle-in-a-haystack completion (`ALBA-9317`, with returned
+`prompt_tokens` checked). The OpenCode suite runs `opencode run --format json`
+in a temporary working directory and checks the plain answer, file creation via
+the `write` tool, and optionally that a 404 fetch ends with a clear final answer
+without retries. `--output` saves JSON results; the exit code is non-zero if any
+case fails. The script never modifies repository files and stays out of
+`make check` because it needs a running model or OpenCode installation.
+
+These manual and automated checks are qualitative smoke tests, not repeated
+benchmarks; session logs are not included to avoid exposing work content.

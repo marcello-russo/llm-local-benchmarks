@@ -1,0 +1,15 @@
+{
+  "results/raw/2026-12-18-ik-speculative-diagnostic.log": {
+    "mem_total_gib": "Host memory total from the shared machine's docker stats (30.98 GiB) was recorded in the CSV; the sanitized diagnostic excerpt did not include it."
+  },
+  "results/raw/2026-12-18-production-cmoe-warm.log": {
+    "mem_gib": "Container memory observed with docker stats during the production warm check; the production server log itself only captured load average and timings.",
+    "mem_total_gib": "Host memory total from docker stats (30.98 GiB); not emitted by the production server log.",
+    "vram_mib": "VRAM observed with nvidia-smi during the production warm check; not emitted by the production server log."
+  },
+  "results/raw/2026-12-18-production-cmoe-long870.log": {
+    "mem_gib": "Container memory observed with docker stats during the 3617-token production check; the log captured only the response JSON.",
+    "mem_total_gib": "Host memory total from docker stats (30.98 GiB); not emitted by the response JSON.",
+    "vram_mib": "VRAM observed with nvidia-smi during the 3617-token production check; not emitted by the response JSON."
+  }
+}

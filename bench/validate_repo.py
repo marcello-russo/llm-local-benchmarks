@@ -13,6 +13,8 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote
 
+import raw_logs
+
 ROOT = Path(__file__).resolve().parent.parent
 
 CSV_COLUMNS = [
@@ -95,6 +97,16 @@ REQUIRED_FILES = (
     "results/gpu-offload.svg",
     "results/gpu-offload.it.svg",
     "results/fingerprint.txt",
+    "results/raw/provenance-exceptions.json",
+    "results/summary.md",
+    "results/experiments.svg",
+    "results/experiments.it.svg",
+    "bench/raw_logs.py",
+    "bench/lib_safety.sh",
+    "bench/bench_ab.py",
+    "bench/agent_eval.py",
+    "bench/plot_experiments_svg.py",
+    ".github/dependabot.yml",
 )
 
 PRIVATE_PATTERNS = (
@@ -279,16 +291,24 @@ def validate_language_parity(root: Path = ROOT) -> list[str]:
 
 
 def validate_public_text(root: Path = ROOT) -> list[str]:
-    targets = [root / "README.md", root / "README.it.md"]
-    targets += sorted((root / "docs").rglob("*.md"))
-    targets += sorted((root / "configs").glob("*"))
-    targets += sorted((root / "results").glob("*.csv"))
-    errors = []
-    for path in targets:
+    """Scan every versioned text file for private paths or credential patterns."""
+    excluded_parts = {".git", "__pycache__", ".venv"}
+    targets = []
+    for path in sorted(root.rglob("*")):
         if not path.is_file():
             continue
+        if any(part in excluded_parts for part in path.parts):
+            continue
+        if path.suffix in {".pyc", ".pyo"}:
+            continue
+        targets.append(path)
+    errors = []
+    for path in targets:
         label = _relative(path, root)
-        text = path.read_text(encoding="utf-8")
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue  # binary asset; repository currently contains only text
         for pattern, description in PRIVATE_PATTERNS:
             if pattern.search(text):
                 errors.append(f"{label}: public file contains {description}")
@@ -306,6 +326,8 @@ def validate_repo(root: Path = ROOT) -> tuple[dict[str, int], list[str]]:
     errors += validate_gpu_subset(benchmark_rows, gpu_rows)
     raw_count, raw_errors = validate_raw_logs(root)
     errors += raw_errors
+    provenance_stats, provenance_errors = raw_logs.verify_rows(benchmark_rows, root)
+    errors += provenance_errors
     md_count, link_count, link_errors = validate_markdown_links(root)
     errors += link_errors
     errors += validate_language_parity(root)
@@ -323,6 +345,10 @@ def validate_repo(root: Path = ROOT) -> tuple[dict[str, int], list[str]]:
         ),
         "markdown_files": md_count,
         "local_links": link_count,
+        "measurements_verified": provenance_stats["measurements_verified"],
+        "start_failures_verified": provenance_stats["start_failures_verified"],
+        "context_fields_verified": provenance_stats["context_fields_verified"],
+        "context_fields_supplemented": provenance_stats["context_fields_supplemented"],
     }
     return stats, errors
 
@@ -337,7 +363,11 @@ def main() -> int:
     print(
         "repository validation OK: "
         f"{stats['benchmark_rows']} benchmark rows, {stats['gpu_rows']} GPU rows, "
-        f"{stats['raw_references']} raw-log references across {stats['raw_logs']} logs, "
+        f"{stats['measurements_verified']} measurements + "
+        f"{stats['start_failures_verified']} startup failures verified against "
+        f"{stats['raw_logs']} raw logs "
+        f"({stats['context_fields_verified']} logged context fields matched, "
+        f"{stats['context_fields_supplemented']} declared supplements/CPU-zero), "
         f"{stats['local_links']} local links in {stats['markdown_files']} Markdown files"
     )
     return 0

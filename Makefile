@@ -1,11 +1,11 @@
 PYTHON ?= python3
 SHELLCHECK ?= shellcheck
 
-.PHONY: all check validate test shellcheck plot plot-check summary fingerprint
+.PHONY: all check validate test shellcheck plot plot-check summary summary-check experiments experiments-check syntax fingerprint agent-eval
 
 all: check
 
-check: validate test shellcheck plot-check
+check: validate test shellcheck plot-check experiments-check summary-check syntax
 
 validate:
 	$(PYTHON) bench/validate_repo.py
@@ -22,8 +22,23 @@ plot:
 plot-check:
 	$(PYTHON) bench/plot_gpu_svg.py --check
 
+experiments:
+	$(PYTHON) bench/plot_experiments_svg.py
+
+experiments-check:
+	$(PYTHON) bench/plot_experiments_svg.py --check
+
 summary:
-	$(PYTHON) bench/summarize.py
+	$(PYTHON) bench/summarize.py --format markdown --output results/summary.md
+
+summary-check:
+	$(PYTHON) bench/summarize.py --format markdown --check
+
+syntax:
+	$(PYTHON) -m compileall -q bench tests
 
 fingerprint:
 	bench/fingerprint.sh > results/fingerprint.txt
+
+agent-eval:
+	$(PYTHON) bench/agent_eval.py

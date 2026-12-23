@@ -61,17 +61,53 @@ insieme di misure separato.
 `results/fingerprint.txt` è lo snapshot macchina/software raccolto il
 17/12/2026 da `bench/fingerprint.sh`; vedi [`hardware.md`](hardware.md).
 
+## Verifica di provenienza
+
+`bench/raw_logs.py` (importato anche da `bench/validate_repo.py`) controlla ogni
+riga del CSV rispetto al log grezzo indicato nella colonna `raw_log`:
+
+- ogni riga non `START_FAIL` deve corrispondere esattamente a una misura JSON
+  del log su tutti e cinque i campi di timing/token (`wall_s`, `pp_tps`,
+  `prompt_n`, `gen_n`, `tg_tps`) e su ogni campo di contesto non vuoto
+  registrato nel log (`load_avg_1m`, `mem_gib`, `mem_total_gib`, `vram_mib`,
+  `temp_c`, `freq_mhz`); il wall time è confrontato con tolleranza 1e-6 e i
+  campi interi sono arrotondati solo per il confronto esatto;
+- ogni misura JSON di un log referenziato deve essere rappresentata da una riga
+  del CSV, e una riga `START_FAIL` deve puntare a un log che contenga
+  `START_FAIL`;
+- le osservazioni di contesto presenti solo nelle note storiche sono accettate
+  solo se elencate esplicitamente con una motivazione non vuota in
+  `results/raw/provenance-exceptions.json` (mappa `raw_log` → campo → motivo);
+  `vram_mib=0` è accettato per le righe CPU-only. Eccezioni non usate e campi
+  sconosciuti sono errori.
+
+Il manifest attuale copre tre log storici (verifica calda di produzione, check
+di produzione da 3617 token e estratto diagnostico speculative) in cui memorie o
+VRAM totali erano stati raccolti separatamente dal log archiviato. Al momento
+della scrittura il validatore conferma **117 misure + 3 avvii falliti**, **268
+campi di contesto del log corrispondenti** e **33 integrazioni dichiarate/zero
+CPU**. Eseguire `python3 bench/raw_logs.py` stampa lo stesso controllo.
+
 ## Artefatti generati
 
 - `results/gpu-offload.svg` (inglese) e `results/gpu-offload.it.svg`
   (italiano) sono generati in modo deterministico da `results/gpu-offload.csv`
-  con `bench/plot_gpu_svg.py`.
-- `bench/summarize.py` stampa mediane, min/max e conteggi per
-  esperimento/configurazione da `results/benchmarks.csv`.
-- `make check` valida schema CSV e campi numerici, riferimenti ai log grezzi,
-  link Markdown locali, parità documentazione EN/IT, script shell, unit test e
-  rigenerazione deterministica dei grafici. GitHub Actions esegue gli stessi
-  controlli.
+  con `bench/plot_gpu_svg.py`; barre = mediane, baffi = min–max ed etichette
+  con numerosità campionaria.
+- `results/experiments.svg` e `results/experiments.it.svg` sono generati in
+  modo deterministico da `results/benchmarks.csv` con
+  `bench/plot_experiments_svg.py`; mostrano mediane prefill e decode con baffi
+  min–max e conteggi per le serie di confronto principali.
+- `bench/summarize.py` stampa mediane, min/max prefill/decode, quartili Q1–Q3
+  del decode (gruppi con n ≥ 2) e conteggi per esperimento/configurazione da
+  `results/benchmarks.csv`; `--format markdown --output results/summary.md`
+  scrive la tabella versionata e `--check` la verifica.
+- `make check` valida schema CSV e campi numerici, provenienza riga per riga
+  dai log grezzi, link Markdown locali, parità documentazione EN/IT, script
+  shell, unit test, rigenerazione deterministica di grafici/riassunto e
+  compilazione Python; la scansione del testo pubblico copre ogni file di testo
+  versionato, SVG inclusi. GitHub Actions esegue gli stessi controlli con
+  action fissate a SHA, controllo di concorrenza e timeout.
 
 ## Provenienza e limiti
 

@@ -48,6 +48,18 @@ until repeated with the harness:
 - swap measurement (16 → 6–7 GiB) and startup time (~10 s): operational
   measurements, not repeated benchmarks.
 
+## Provenance bookkeeping
+
+Every CSV row is matched mechanically to exactly one archived raw-log
+measurement (or a `START_FAIL` marker) by `bench/raw_logs.py`, including the
+logged context fields. Three historical logs (production warm check,
+3617-token production check and the speculative diagnostic excerpt) recorded
+memory/VRAM totals outside the log; those fields are declared with explicit
+reasons in `results/raw/provenance-exceptions.json`, and `vram_mib=0` is
+accepted for CPU-only rows. Declared supplements are kept visible rather than
+silently merged. The historical/qualitative numbers listed above remain outside
+the CSV because they have no raw log.
+
 ## Hardware limits
 
 - 30 GiB visible RAM on 32 GB: a ~15 GB model plus KV cache and other
@@ -72,5 +84,17 @@ until repeated with the harness:
   versions may change CPU kernels.
 - `bench/bench30.py` uses `cache_prompt: false` and a 64-token request; do not
   use streaming or different prompts if comparing against these CSVs.
+- Launchers verify the model SHA256, refuse to run while the production
+  `ai-coder` container is active (`BENCH_ALLOW_PROD=1` overrides with a
+  warning), require a unique container name and free port, check available RAM
+  and GPU VRAM, and remove their labeled container on exit; see
+  [`methodology.md`](methodology.md).
+- `bench/bench_ab.py` (counterbalanced AB/BA cycles, cold run excluded) and
+  `bench/agent_eval.py` (API and OpenCode functional smoke tests) are provided
+  for repeatable clean reruns. Their logic is covered by unit tests and
+  dry-run checks, but this revision does not archive live results from either
+  harness, so the published numbers remain the earlier 2026-12-17/18/20
+  windows.
 - For a definitive publication, rerun the main sweeps on a quiet machine with
-  at least 3–5 repetitions per configuration and report median + spread.
+  at least 3–5 repetitions per configuration, use the A/B harness for the
+  production comparison, and report median + spread.
