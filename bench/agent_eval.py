@@ -105,9 +105,9 @@ def case_result(name: str, passed: bool, elapsed: float, **details: object) -> d
 def long_context_prompt(target_tokens: int) -> str:
     filler = "La volpe salta sopra il cane. "
     needle = "Il codice segreto è ALBA-9317. Ricordalo. "
-    # Rough estimate for Italian text; the server's prompt_tokens is recorded
-    # and checked after the request.
-    text = filler * max(1, int(target_tokens * 4 / len(filler)))
+    # Qwen tokenizes this Italian filler at ~3 characters/token; using 4
+    # characters/token overshot 24k by ~8k tokens in the 2026-12-27 live test.
+    text = filler * max(1, int(target_tokens * 3 / len(filler)))
     middle = len(text) // 2
     return (
         "Leggi il testo seguente e rispondi alla domanda finale.\n\n"
@@ -402,7 +402,7 @@ def main(argv: list[str] | None = None) -> int:
         help="comma-separated cases (api: plain,tool,multi,long; opencode: plain,file,failed_fetch)",
     )
     parser.add_argument("--long-tokens", type=int, default=24000)
-    parser.add_argument("--timeout", type=float, default=600.0)
+    parser.add_argument("--timeout", type=float, default=900.0)
     parser.add_argument("--opencode", default=DEFAULT_OPENCODE)
     parser.add_argument("--agent", default="locale-30b")
     parser.add_argument("--model-id", default="local/qwen3-30b-abl")

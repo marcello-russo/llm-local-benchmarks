@@ -104,6 +104,8 @@ class AgentEvalApiTests(unittest.TestCase):
         prompt = agent_eval.long_context_prompt(1000)
         self.assertIn("ALBA-9317", prompt)
         self.assertGreater(len(prompt), 2000)
+        # ~3 characters/token for the Italian filler plus fixed instruction text.
+        self.assertLess(len(prompt), 3800)
 
 
 class AgentEvalOpenCodeTests(unittest.TestCase):
