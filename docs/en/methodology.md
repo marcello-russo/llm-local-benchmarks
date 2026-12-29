@@ -92,8 +92,13 @@ decode and prefill plus the decode ratio. Each invocation starts one temporary
 container, is stopped before the next starts, and goes through the shared
 preflight checks above. Raw launcher output, stderr logs and self-contained
 `*-summary.json` / `*-summary.md` artifacts are written under `--log-dir`
-(default `results/raw`); `--dry-run` prints the schedule without starting
-anything. Live A/B results are not part of the current CSV (see
+(default `results/raw`); `raw_logs` paths inside the summary JSON are relative
+to that log directory. `--dry-run` prints the schedule without starting
+anything. A live clean validation run from 2026-12-29 is archived under
+`results/raw/ab-clean-20261229/` (5 cycles × 2 runs: 10 raw launcher logs plus
+JSON/Markdown summary; see [`results.md`](results.md)). `validate_repo.py`
+recomputes the summary from those raw logs and checks both committed summary
+files. A/B results are not part of the current CSV (see
 [`limitations.md`](limitations.md)).
 
 ## Automated functional evaluation (`bench/agent_eval.py`)
@@ -126,7 +131,10 @@ The machine was not dedicated: other processes ran during test windows (load
 average typically 6–16, in one case up to 88; 2026-12-18 windows mostly ~3–8,
 with 17–24 during the speculative explicit runs; the 2026-12-20 clean window
 started at load 0.44 and rose to 1.35–3.03 during container startup and the
-benchmark). Logs record the load; values
+benchmark). The 2026-12-29 A/B started at pre-run load 0.76 with no model
+container, though desktop/OpenCode processes remained active; warm-run load
+was 1.50–1.66 for `-cmoe` and 3.21–7.33 for CPU-only (partly the `ik` server's
+own threads). Logs record the load; values
 should be read mainly as **relative comparisons** between configurations
 measured in the same window. For a clean reproduction: stop external load, let
 the model stay in page cache, run several counterbalanced cycles, and report
@@ -140,10 +148,11 @@ median and spread.
   calls and network for `websearch`); the 2026-12-18 validation recorded only
   single-session times for four basic interactions.
 - Tests with a different model or a GPU with ≥16 GB VRAM.
-- A published run of the new counterbalanced A/B or automated agent-eval
-  harnesses: their logic is covered by unit tests and dry-run checks, but the
-  archived measurements in this revision are the earlier 2026-12-17/18/20
-  windows.
+- Systematic answer accuracy or archived live outputs of
+  `bench/agent_eval.py`: the counterbalanced A/B harness now has an archived
+  live validation (2026-12-29), while agent-evaluation logic is covered by
+  unit tests and separate smoke checks; the CSV measurements in this revision
+  remain the earlier 2026-12-17/18/20 windows.
 
 ## Automated validation
 
@@ -157,7 +166,9 @@ and pull request):
   calls `bench/raw_logs.py` to match every CSV row to exactly one logged
   measurement or `START_FAIL` marker, checking logged context fields and
   requiring explicit documented reasons in
-  `results/raw/provenance-exceptions.json` for historical supplements.
+  `results/raw/provenance-exceptions.json` for historical supplements. It
+  also recomputes the archived 2026-12-29 A/B summary from its raw logs and
+  checks the committed JSON/Markdown match.
 - `python3 -m unittest discover -s tests -v` runs unit tests for the benchmark
   client, provenance parser, A/B scheduling/summaries, agent evaluation (fake
   HTTP server and fake OpenCode CLI), validators and deterministic SVG/summary

@@ -1,0 +1,2 @@
+ab-cpu-c2 run1 load=3.11 mem=14.28GiB/30.98GiB {"wall": 18.65, "prompt_n": 917, "pp_tps": 74.31, "gen_n": 64, "tg_tps": 10.15, "usage": 917, "text": " Ciao Ciao Ciao Ciao Ciao Ciao"}
+ab-cpu-c2 run2 load=3.93 mem=14.28GiB/30.98GiB {"wall": 18.63, "prompt_n": 917, "pp_tps": 74.51, "gen_n": 64, "tg_tps": 10.14, "usage": 917, "text": " Ciao Ciao Ciao Ciao Ciao Ciao"}

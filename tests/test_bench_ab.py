@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import json
 import sys
 import tempfile
 import unittest
@@ -64,6 +65,33 @@ class BenchABTests(unittest.TestCase):
         markdown = bench_ab.format_markdown(summary)
         self.assertIn("Counterbalanced A/B", markdown)
         self.assertIn("9.90", markdown)
+
+    def test_write_summary_artifacts_records_log_relative_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            log_dir = Path(tmp)
+            raw = log_dir / "ab-cmoe-c1.log"
+            raw.write_text("placeholder\n", encoding="utf-8")
+            summary = {
+                "configs": {
+                    "cmoe": {
+                        "n_warm": 1,
+                        "pp_med": 130.0,
+                        "tg_med": 10.0,
+                        "tg_min": 10.0,
+                        "tg_max": 10.0,
+                        "load_med": 1.0,
+                    }
+                },
+                "paired": [],
+            }
+            md_path, json_path = bench_ab.write_summary_artifacts(
+                log_dir, "ab", summary, [raw]
+            )
+            payload = json.loads(json_path.read_text(encoding="utf-8"))
+            self.assertEqual(payload["raw_logs"], ["ab-cmoe-c1.log"])
+            self.assertIn(
+                "Counterbalanced A/B", md_path.read_text(encoding="utf-8")
+            )
 
     def test_dry_run_prints_schedule_without_writing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

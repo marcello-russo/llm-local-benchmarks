@@ -7,12 +7,14 @@ dependencies. Exits non-zero if any consistency check fails.
 from __future__ import annotations
 
 import csv
+import json
 import math
 import re
 import sys
 from pathlib import Path
 from urllib.parse import unquote
 
+import bench_ab
 import raw_logs
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -63,6 +65,7 @@ POSITIVE_COLUMNS = (
 TIMING_COLUMNS = ("wall_s", "pp_tps", "tg_tps")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
+AB_LOG_RE = re.compile(r"^(?P<prefix>.+)-(?P<config>cmoe|cpu)-c(?P<cycle>[0-9]+)\.log$")
 
 REQUIRED_FILES = (
     "README.md",
@@ -101,6 +104,8 @@ REQUIRED_FILES = (
     "results/summary.md",
     "results/experiments.svg",
     "results/experiments.it.svg",
+    "results/raw/ab-clean-20261229/ab-clean-20261229-summary.json",
+    "results/raw/ab-clean-20261229/ab-clean-20261229-summary.md",
     "bench/raw_logs.py",
     "bench/lib_safety.sh",
     "bench/bench_ab.py",
@@ -241,6 +246,103 @@ def validate_raw_logs(root: Path = ROOT) -> tuple[int, list[str]]:
     return len(files), errors
 
 
+def validate_ab_summaries(root: Path = ROOT) -> tuple[int, list[str]]:
+    """Validate archived A/B summary artifacts against their raw launcher logs."""
+    raw_root = root / "results" / "raw"
+    summaries = sorted(raw_root.rglob("*-summary.json")) if raw_root.is_dir() else []
+    errors: list[str] = []
+    root_resolved = root.resolve()
+    for json_path in summaries:
+        before = len(errors)
+        label = _relative(json_path, root)
+        prefix = json_path.name[: -len("-summary.json")]
+        md_path = json_path.with_name(f"{prefix}-summary.md")
+        if not md_path.is_file():
+            errors.append(f"{label}: missing Markdown summary {md_path.name}")
+        try:
+            data = json.loads(json_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"{label}: invalid JSON ({exc})")
+            continue
+        if not isinstance(data, dict):
+            errors.append(f"{label}: expected a JSON object")
+            continue
+        raw_entries = data.get("raw_logs")
+        if (
+            not isinstance(raw_entries, list)
+            or not raw_entries
+            or not all(isinstance(item, str) and item for item in raw_entries)
+        ):
+            errors.append(f"{label}: raw_logs must be a non-empty list of relative paths")
+            continue
+        per_run: dict[str, dict[int, list[dict[str, float]]]] = {"cmoe": {}, "cpu": {}}
+        referenced: set[Path] = set()
+        for entry in raw_entries:
+            rel_path = Path(entry)
+            if rel_path.is_absolute() or ".." in rel_path.parts:
+                errors.append(f"{label}: raw_logs entry must be relative: {entry!r}")
+                continue
+            log_path = (json_path.parent / rel_path).resolve()
+            try:
+                log_path.relative_to(root_resolved)
+            except ValueError:
+                errors.append(f"{label}: raw log escapes repository: {entry!r}")
+                continue
+            if not log_path.is_file():
+                errors.append(f"{label}: raw log not found: {entry!r}")
+                continue
+            match = AB_LOG_RE.match(log_path.name)
+            if match is None or match.group("prefix") != prefix:
+                errors.append(
+                    f"{label}: raw log name does not match prefix {prefix!r}: {entry!r}"
+                )
+                continue
+            config = match.group("config")
+            cycle = int(match.group("cycle"))
+            if cycle in per_run[config]:
+                errors.append(f"{label}: duplicate {config} cycle {cycle}")
+                continue
+            per_run[config][cycle] = bench_ab.parse_measurements(log_path)
+            referenced.add(log_path)
+        expected_logs = {
+            path.resolve()
+            for path in json_path.parent.glob(f"{prefix}-*.log")
+            if (match := AB_LOG_RE.match(path.name)) and match.group("prefix") == prefix
+        }
+        for path in sorted(expected_logs - referenced):
+            errors.append(f"{label}: unreferenced A/B raw log {path.name!r}")
+        if errors[before:]:
+            continue
+        cmoe_cycles = set(per_run["cmoe"])
+        cpu_cycles = set(per_run["cpu"])
+        if cmoe_cycles != cpu_cycles:
+            errors.append(
+                f"{label}: cmoe cycles {sorted(cmoe_cycles)} != cpu cycles {sorted(cpu_cycles)}"
+            )
+            continue
+        if len(cmoe_cycles) < 2:
+            errors.append(f"{label}: at least two paired cycles are required")
+            continue
+        if any(len(runs) < 2 for runs in per_run["cmoe"].values()) or any(
+            len(runs) < 2 for runs in per_run["cpu"].values()
+        ):
+            errors.append(f"{label}: each invocation must contain a cold and a warm run")
+            continue
+        recomputed = bench_ab.summarize(per_run)
+        expected_keys = set(recomputed) | {"raw_logs"}
+        if set(data) != expected_keys:
+            errors.append(
+                f"{label}: unexpected JSON keys {sorted(set(data) ^ expected_keys)}"
+            )
+        for key, value in recomputed.items():
+            if data.get(key) != value:
+                errors.append(f"{label}: {key} does not match raw logs")
+        if md_path.is_file():
+            if md_path.read_text(encoding="utf-8") != bench_ab.format_markdown(recomputed):
+                errors.append(f"{label}: Markdown summary does not match raw logs")
+    return len(summaries), errors
+
+
 def validate_markdown_links(root: Path = ROOT) -> tuple[int, int, list[str]]:
     md_files = sorted(
         path
@@ -326,6 +428,8 @@ def validate_repo(root: Path = ROOT) -> tuple[dict[str, int], list[str]]:
     errors += validate_gpu_subset(benchmark_rows, gpu_rows)
     raw_count, raw_errors = validate_raw_logs(root)
     errors += raw_errors
+    ab_count, ab_errors = validate_ab_summaries(root)
+    errors += ab_errors
     provenance_stats, provenance_errors = raw_logs.verify_rows(benchmark_rows, root)
     errors += provenance_errors
     md_count, link_count, link_errors = validate_markdown_links(root)
@@ -336,6 +440,7 @@ def validate_repo(root: Path = ROOT) -> tuple[dict[str, int], list[str]]:
         "benchmark_rows": len(benchmark_rows),
         "gpu_rows": len(gpu_rows),
         "raw_logs": raw_count,
+        "ab_summaries": ab_count,
         "raw_references": len(
             {
                 row.get("raw_log", "")
@@ -360,14 +465,16 @@ def main() -> int:
         for error in errors:
             print(f"  - {error}", file=sys.stderr)
         return 1
+    ab_label = "summary" if stats["ab_summaries"] == 1 else "summaries"
     print(
         "repository validation OK: "
         f"{stats['benchmark_rows']} benchmark rows, {stats['gpu_rows']} GPU rows, "
         f"{stats['measurements_verified']} measurements + "
         f"{stats['start_failures_verified']} startup failures verified against "
-        f"{stats['raw_logs']} raw logs "
-        f"({stats['context_fields_verified']} logged context fields matched, "
-        f"{stats['context_fields_supplemented']} declared supplements/CPU-zero), "
+        f"{stats['raw_logs']} raw logs, "
+        f"{stats['ab_summaries']} A/B {ab_label} verified, "
+        f"{stats['context_fields_verified']} logged context fields matched, "
+        f"{stats['context_fields_supplemented']} declared supplements/CPU-zero, "
         f"{stats['local_links']} local links in {stats['markdown_files']} Markdown files"
     )
     return 0

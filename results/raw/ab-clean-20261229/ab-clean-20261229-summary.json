@@ -1,0 +1,67 @@
+{
+  "configs": {
+    "cmoe": {
+      "n_warm": 5,
+      "pp_med": 131.98,
+      "tg_med": 11.53,
+      "tg_min": 10.58,
+      "tg_max": 11.61,
+      "load_med": 1.53
+    },
+    "cpu": {
+      "n_warm": 5,
+      "pp_med": 74.35,
+      "tg_med": 10.14,
+      "tg_min": 10.1,
+      "tg_max": 10.16,
+      "load_med": 3.93
+    }
+  },
+  "paired": [
+    {
+      "cycle": 1,
+      "cg_tg_delta": 1.34,
+      "tg_ratio": 1.133,
+      "pp_delta": 57.06
+    },
+    {
+      "cycle": 2,
+      "cg_tg_delta": 1.39,
+      "tg_ratio": 1.137,
+      "pp_delta": 57.06
+    },
+    {
+      "cycle": 3,
+      "cg_tg_delta": 1.45,
+      "tg_ratio": 1.143,
+      "pp_delta": 62.3
+    },
+    {
+      "cycle": 4,
+      "cg_tg_delta": 0.43,
+      "tg_ratio": 1.042,
+      "pp_delta": 57.63
+    },
+    {
+      "cycle": 5,
+      "cg_tg_delta": 1.45,
+      "tg_ratio": 1.143,
+      "pp_delta": 60.63
+    }
+  ],
+  "paired_tg_delta_median": 1.39,
+  "paired_tg_delta_min": 0.43,
+  "paired_tg_delta_max": 1.45,
+  "raw_logs": [
+    "ab-clean-20261229-cmoe-c1.log",
+    "ab-clean-20261229-cpu-c1.log",
+    "ab-clean-20261229-cpu-c2.log",
+    "ab-clean-20261229-cmoe-c2.log",
+    "ab-clean-20261229-cmoe-c3.log",
+    "ab-clean-20261229-cpu-c3.log",
+    "ab-clean-20261229-cpu-c4.log",
+    "ab-clean-20261229-cmoe-c4.log",
+    "ab-clean-20261229-cmoe-c5.log",
+    "ab-clean-20261229-cpu-c5.log"
+  ]
+}

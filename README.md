@@ -10,9 +10,11 @@ cloud APIs.
 
 **Main result:** the production model runs with **MoE-aware offload**
 (`-ngl 99 -cmoe`, experts kept on CPU, attention/KV on GPU) on the standard
-CUDA build: ~2.7 GiB VRAM, prefill ~128–135 vs ~60–67 t/s and warm decode
-~9–11.5 vs ~8.4–8.7 t/s for CPU-only `ik_llama.cpp` on the shared laptop.
-After validation with real OpenCode sessions (Italian answer, read/write tool
+CUDA build: ~2.7 GiB VRAM, prefill ~128–135 vs ~60–74 t/s and warm decode
+~9–11.5 vs ~8.4–10.1 t/s for CPU-only `ik_llama.cpp` on the shared laptop; a
+clean counterbalanced A/B on 2026-12-29 measured 131.98/11.53 vs 74.35/10.14
+t/s (prefill/decode medians, five warm runs each). After validation with real
+OpenCode sessions (Italian answer, read/write tool
 call, websearch, webfetch, no loops) it was **adopted in production on
 2026-12-18**; the CPU-only `ik` configuration remains the fallback
 (`LLM_ENGINE=cpu`). Standard layer offload (`-ngl 4/8/10/12`) brings no
@@ -42,7 +44,8 @@ slower.
 - `results/benchmarks.csv` — parsed data (120 rows) with load, RAM, VRAM,
   prefill, decode and notes.
 - `results/raw/` — original logs from 2026-12-17, 2026-12-18 and 2026-12-20,
-  including CUDA server logs and production validation runs.
+  including CUDA server logs and production validation runs, plus the
+  `ab-clean-20261229/` clean counterbalanced A/B logs and summary.
 - `results/gpu-offload.csv`, `results/gpu-offload.svg` (English chart) and
   `results/gpu-offload.it.svg` (Italian chart) — GPU-focused dataset and
   generated charts.
@@ -67,6 +70,7 @@ slower.
 | **CPU-only (`-ngl 0`)** | 18/12 same-window baseline with `ik`: median 8.45 t/s (5 runs, 7.22–9.12) and 6.28 t/s on 17/12. Now the CPU fallback (`LLM_ENGINE=cpu`), production uses `-cmoe`. |
 | **Standard layer offload (`-ngl 4/8/10/12`)** | With the GPU: `-ngl 10` uses 3.3 GiB VRAM and reaches ~5.4–6.0 t/s (17/12 warm runs) vs CUDA `-ngl 0` ~4.3–5.3/5.77; `-ngl 12` goes OOM (`cudaMalloc failed`). |
 | **MoE-aware offload (`-ngl 99 -cmoe`)** | **Adopted in production 18/12/2026** after OpenCode validation. ~2,731–2,789 MiB VRAM; warm decode 9.03–11.46 t/s, prefill ~130–133 t/s; 20/12 clean baseline warm runs 10.84–11.45 t/s, 3617-token prompt 131.98 t/s (10.05 t/s decode), first main request cold 66.67 s; container RAM ~1.2–7 GiB. `-ncmoe 46` slower (8.28/7.90); `-ncmoe 44/43` OOM; `--load-mode none` ~13.1 GiB RAM with no clear gain. |
+| **Clean A/B validation (2026-12-29)** | 5 alternating cycles, 5 warm runs per configuration: CUDA `-cmoe` 131.98/11.53 t/s vs `ik` CPU-only 74.35/10.14 t/s (prefill/decode medians); paired decode delta median +1.39 t/s (1.14×). Raw logs and summary: `results/raw/ab-clean-20261229/`. |
 | **`-ser` expert reduction** | 18/12 `ik` CPU-only: settings `6,0.5` / `6,0.8` / `6,1` / `4,1` / `8,1` / `2,1` gave medians 7.68–9.68 t/s vs baseline 8.45, non-monotonic and overlapping → no reliable gain; quality not assessed. |
 | **Speculative decoding** | Qwen3-0.6B-Q8 draft (`--spec-type draft:n_max=4`): 100% acceptance (49/49) on the repetitive benchmark still gave 7.13 t/s vs ~8.4–9.0 same-window baseline; draft CPU cost 5.5 s. Runs under load spike 17–24 not comparable; not adopted. |
 | **6 physical threads (`-t 6`)** | 8/10/12 threads bring no gain and 12 threads increase temperature/contention; `-t 6` remains the stable choice. |
@@ -109,7 +113,7 @@ python3 bench/plot_experiments_svg.py
 
 # 5) Plan or run a counterbalanced A/B (production must be stopped)
 python3 bench/bench_ab.py --dry-run
-python3 bench/bench_ab.py --cycles 3 --runs 2 --log-dir results/raw
+python3 bench/bench_ab.py --cycles 5 --runs 2 --log-dir /tmp/ab-clean --prefix ab-clean
 
 # 6) Functional checks against a running local server / OpenCode
 python3 bench/agent_eval.py --suite api --base http://127.0.0.1:8081
@@ -127,9 +131,12 @@ RAM (`BENCH_MIN_AVAIL_GB`, default 16 GiB) and free VRAM (`BENCH_MIN_VRAM_MIB`,
 default 3000 MiB) for GPU runs. `BENCH_SKIP_VERIFY=1` and
 `BENCH_SKIP_RESOURCE_CHECK=1`, as well as `BENCH_ALLOW_PROD=1`, print a warning
 and are intended only for controlled diagnostics. Logs and CSVs in this repo
-were measured on 2026-12-17, 2026-12-18 and 2026-12-20; the clean A/B and agent
-evaluation harnesses are included and unit-tested but their live publication
-runs are left to a quiet window (see [`docs/en/limitations.md`](docs/en/limitations.md)).
+were measured on 2026-12-17, 2026-12-18 and 2026-12-20; the clean A/B
+validation from 2026-12-29 is archived separately under
+`results/raw/ab-clean-20261229/` (10 raw launcher logs and generated summary,
+without changing `results/benchmarks.csv`). The agent evaluation harness is
+included and unit-tested; its live outputs are not archived in this revision
+(see [`docs/en/limitations.md`](docs/en/limitations.md)).
 
 ## Validation and quality checks
 
@@ -142,9 +149,11 @@ make check
 - `bench/validate_repo.py` validates CSV schemas and numeric fields, local
   Markdown links, EN/IT documentation parity and scans every versioned text
   file (docs, scripts, configs, data and SVG) for personal paths or credential
-  patterns; it also runs the row-by-row provenance check in `bench/raw_logs.py`
+  patterns; it runs the row-by-row provenance check in `bench/raw_logs.py`
   (117 measurements and 3 startup failures against referenced raw logs, with
-  declared context supplements only in `results/raw/provenance-exceptions.json`);
+  declared context supplements only in `results/raw/provenance-exceptions.json`)
+  and recomputes the archived A/B summary from its raw logs, verifying the
+  committed JSON/Markdown match;
 - `python3 -m unittest discover -s tests -v` tests the benchmark client,
   provenance parser, A/B ordering/summaries, agent evaluation (fake HTTP server
   and fake OpenCode CLI), validators and deterministic charts/summary;
@@ -172,6 +181,11 @@ Dataset fields, raw-log conventions and known gaps are in
   explicit runs hit 17–24): absolute values are lower than on a quiet machine
   and should be read as configuration comparisons within the same window, not
   as absolute records.
+- The 2026-12-29 clean A/B started with no model container, GPU idle and
+  pre-run load 0.76, but desktop/OpenCode processes remained active; warm-run
+  load had median 1.53 for `-cmoe` and 3.93 for CPU-only (the `ik` server
+  itself uses CPU threads). It is a cleaner shared-host validation, not a
+  dedicated-machine record.
 - The production switch to `-cmoe` was validated with four basic OpenCode
   sessions (Italian answer, read/write, websearch, webfetch) and a 3617-token
   API prompt, on a shared machine load ~2–5; it has not been stress-tested on

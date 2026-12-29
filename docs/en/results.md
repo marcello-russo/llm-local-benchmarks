@@ -229,6 +229,35 @@ kept as an explicit fallback (`LLM_ENGINE=cpu`). The validation covers four
 basic OpenCode sessions and the 3617-token prompt; long multi-turn sessions
 near the 28k context limit were not stress-tested.
 
+## 4e. Clean counterbalanced A/B validation (2026-12-29)
+
+Production was stopped and `bench/bench_ab.py` ran five alternating cycles
+(`cmoe,cpu` / `cpu,cmoe`) on the shared laptop. Pre-run conditions were load
+0.76, no model container active, GPU idle (1 MiB) and swap ~0; desktop and
+OpenCode processes remained active. Each invocation performed one cold run and
+one warm run; run 1 is excluded from all medians below. All 10 launcher
+invocations completed with empty stderr and no container remained. After the
+CPU-only invocations zram swap had risen to ~2.5 GiB while the model was
+inactive.
+
+| Config | Warm runs | Prefill median (t/s) | Decode median (t/s) | Decode min–max (t/s) | Load median |
+|---|---:|---:|---:|---:|---:|
+| CUDA `-ngl 99 -cmoe` | 5 | 131.98 | 11.53 | 10.58–11.61 | 1.53 |
+| `ik` CPU-only | 5 | 74.35 | 10.14 | 10.10–10.16 | 3.93 |
+
+Paired decode deltas (`cmoe − cpu`, median of warm runs per cycle):
++1.34 / +1.39 / +1.45 / +0.43 / +1.45 t/s (ratios 1.133× / 1.137× / 1.143× /
+1.042× / 1.143×), median **+1.39 t/s** (range +0.43 to +1.45). Prefill deltas
+were +57.06 to +62.30 t/s. Cycle 4's `-cmoe` warm decode (10.58 t/s) is the
+only clear outlier; CPU-only warm-run load was higher in part because the `ik`
+server itself uses CPU threads (warm load up to 7.33 in cycle 5).
+
+Raw launcher logs and the generated summary are in
+`results/raw/ab-clean-20261229/`:
+[`ab-clean-20261229-summary.md`](../../results/raw/ab-clean-20261229/ab-clean-20261229-summary.md)
+and `ab-clean-20261229-summary.json`. These A/B results are a separate
+validation and are not added to `results/benchmarks.csv`.
+
 ## 5. Quality and quantization choices
 
 Functional/qualitative tests (not logged as JSON benchmarks; reported from the

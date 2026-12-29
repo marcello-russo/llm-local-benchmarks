@@ -47,16 +47,30 @@ insieme di misure separato.
 
 ## Log grezzi
 
-`results/raw/` contiene 47 file `.log` UTF-8 del 17/12/2026, 18/12/2026 e
-20/12/2026:
+`results/raw/` contiene 57 file `.log` UTF-8 del 17/12/2026, 18/12/2026,
+20/12/2026 e 29/12/2026:
 
 - i log dei benchmark scritti dai lanciatori contengono header `=== <config>`,
   osservazioni load/memoria/VRAM e una riga JSON per ogni richiesta misurata;
 - `*-server-*.log` e `results/raw/gpu-server/*.log` sono catture stdout/stderr
   del server (caricamento modello, offload, OOM, diagnostica di avvio);
+- `results/raw/ab-clean-20261229/*.log` sono i 10 log grezzi dei lanciatori
+  della validazione A/B pulita controbilanciata del 29/12/2026 (run fredde +
+  calde; non referenziati da `results/benchmarks.csv`);
 - ogni riferimento `raw_log` del CSV punta al log principale della riga; i log
   server ausiliari supportano la diagnosi e non sono tutti referenziati riga
   per riga nel CSV.
+
+### Artefatti di validazione A/B
+
+`results/raw/ab-clean-20261229/` contiene anche
+`ab-clean-20261229-summary.json` e `.md`, generati da `bench/bench_ab.py`.
+L'array JSON `raw_logs` memorizza percorsi relativi alla directory del
+riassunto; `configs` contiene mediane/intervalli delle run calde e `paired` i
+delta `cmoe − cpu` per ciclo. `bench/validate_repo.py` analizza i log grezzi
+referenziati, ricalcola il riassunto con `bench/bench_ab.py` e richiede che
+entrambi i file versionati coincidano; questi artefatti A/B sono separati dalla
+mappatura di provenienza del CSV.
 
 `results/fingerprint.txt` è lo snapshot macchina/software raccolto il
 17/12/2026 da `bench/fingerprint.sh`; vedi [`hardware.md`](hardware.md).
@@ -103,9 +117,9 @@ CPU**. Eseguire `python3 bench/raw_logs.py` stampa lo stesso controllo.
   `results/benchmarks.csv`; `--format markdown --output results/summary.md`
   scrive la tabella versionata e `--check` la verifica.
 - `make check` valida schema CSV e campi numerici, provenienza riga per riga
-  dai log grezzi, link Markdown locali, parità documentazione EN/IT, script
-  shell, unit test, rigenerazione deterministica di grafici/riassunto e
-  compilazione Python; la scansione del testo pubblico copre ogni file di testo
+  dai log grezzi, provenienza dei riassunti A/B archiviati, link Markdown
+  locali, parità documentazione EN/IT, script shell, unit test, rigenerazione
+  deterministica di grafici/riassunto e compilazione Python; la scansione del testo pubblico copre ogni file di testo
   versionato, SVG inclusi. GitHub Actions esegue gli stessi controlli con
   action fissate a SHA, controllo di concorrenza e timeout.
 

@@ -10,9 +10,11 @@ dimensionare e ottimizzare un modello LLM locale da 30B (MoE) su un laptop con
 
 **Risultato principale:** il modello di produzione gira con **offload
 MoE-aware** (`-ngl 99 -cmoe`: esperti in CPU, attenzione/KV su GPU) sulla
-build CUDA standard: ~2,7 GiB di VRAM, prefill ~128–135 vs ~60–67 t/s e decode
-a caldo ~9–11,5 vs ~8,4–8,7 t/s rispetto a `ik_llama.cpp` CPU-only sul
-laptop condiviso. Dopo la validazione con sessioni OpenCode reali (risposta in
+build CUDA standard: ~2,7 GiB di VRAM, prefill ~128–135 vs ~60–74 t/s e decode
+a caldo ~9–11,5 vs ~8,4–10,1 t/s rispetto a `ik_llama.cpp` CPU-only sul
+laptop condiviso; un A/B pulito controbilanciato del 29/12/2026 ha misurato
+131,98/11,53 vs 74,35/10,14 t/s (mediane prefill/decode, cinque run calde
+ciascuno). Dopo la validazione con sessioni OpenCode reali (risposta in
 italiano, tool read/write, websearch, webfetch, nessun loop) è stato
 **adottato in produzione il 18/12/2026**; la configurazione CPU-only `ik`
 resta il fallback (`LLM_ENGINE=cpu`). L'offload standard a layer
@@ -41,7 +43,8 @@ esperti (`-ncmoe 44/43`) va in OOM e `-ncmoe 46` è più lento.
 - `results/benchmarks.csv` — dati parsati (120 righe) con carico, RAM, VRAM,
   prefill, decode e note.
 - `results/raw/` — log originali del 17/12/2026, 18/12/2026 e 20/12/2026,
-  inclusi i log del server CUDA e le run di validazione in produzione.
+  inclusi i log del server CUDA e le run di validazione in produzione, più i
+  log e il riassunto dell'A/B pulito `ab-clean-20261229/`.
 - `results/gpu-offload.csv`, `results/gpu-offload.svg` (grafico inglese) e
   `results/gpu-offload.it.svg` (grafico italiano) — dataset e grafici generati
   sul confronto GPU.
@@ -67,6 +70,7 @@ esperti (`-ncmoe 44/43`) va in OOM e `-ncmoe 46` è più lento.
 | **CPU-only (`-ngl 0`)** | Baseline 18/12 nella stessa finestra con `ik`: mediana 8,45 t/s (5 run, 7,22–9,12) e 6,28 t/s il 17/12. Ora fallback CPU (`LLM_ENGINE=cpu`); la produzione usa `-cmoe`. |
 | **Offload standard a layer (`-ngl 4/8/10/12`)** | Con la GPU: `-ngl 10` usa 3,3 GiB di VRAM e fa ~5,4–6,0 t/s (run calde 17/12) contro CUDA `-ngl 0` ~4,3–5,3/5,77; `-ngl 12` va in OOM (`cudaMalloc failed`). |
 | **Offload MoE-aware (`-ngl 99 -cmoe`)** | **Adottato in produzione il 18/12/2026** dopo validazione OpenCode. ~2.731–2.789 MiB VRAM; decode a caldo 9,03–11,46 t/s, prefill ~130–133 t/s; run calde della baseline pulita del 20/12 10,84–11,45 t/s, prompt 3617 token 131,98 t/s (10,05 t/s decode), prima richiesta principale fredda 66,67 s; RAM container ~1,2–7 GiB. `-ncmoe 46` più lento (8,28/7,90); `-ncmoe 44/43` OOM; `--load-mode none` ~13,1 GiB di RAM senza guadagno chiaro. |
+| **Validazione A/B pulita (29/12/2026)** | 5 cicli alternati, 5 run calde per configurazione: CUDA `-cmoe` 131,98/11,53 t/s vs `ik` CPU-only 74,35/10,14 t/s (mediane prefill/decode); delta decode appaiato mediano +1,39 t/s (1,14×). Log raw e riassunto: `results/raw/ab-clean-20261229/`. |
 | **`-ser` riduzione esperti** | 18/12 `ik` CPU-only: configurazioni `6,0.5` / `6,0.8` / `6,1` / `4,1` / `8,1` / `2,1` con mediane 7,68–9,68 t/s contro baseline 8,45, non monotone e sovrapposte → nessun guadagno affidabile; qualità non valutata. |
 | **Speculative decoding** | Draft Qwen3-0.6B-Q8 (`--spec-type draft:n_max=4`): accettazione 100% (49/49) sul benchmark ripetitivo e comunque 7,13 t/s contro baseline ~8,4–9,0 nella stessa finestra; costo draft in CPU 5,5 s. Run esplicite sotto picco di load 17–24 non confrontabili; non adottato. |
 | **6 thread fisici (`-t 6`)** | Thread 8/10/12 non migliorano e a 12 thread aumentano temperatura/contesa; `-t 6` resta la scelta stabile. |
@@ -109,7 +113,7 @@ python3 bench/plot_experiments_svg.py
 
 # 5) Pianifica o esegui un A/B controbilanciato (produzione ferma)
 python3 bench/bench_ab.py --dry-run
-python3 bench/bench_ab.py --cycles 3 --runs 2 --log-dir results/raw
+python3 bench/bench_ab.py --cycles 5 --runs 2 --log-dir /tmp/ab-clean --prefix ab-clean
 
 # 6) Controlli funzionali su server locale attivo / OpenCode
 python3 bench/agent_eval.py --suite api --base http://127.0.0.1:8081
@@ -127,10 +131,12 @@ disponibile (`BENCH_MIN_AVAIL_GB`, default 16 GiB) e la VRAM libera per le run
 GPU (`BENCH_MIN_VRAM_MIB`, default 3000 MiB). `BENCH_SKIP_VERIFY=1`,
 `BENCH_SKIP_RESOURCE_CHECK=1` e `BENCH_ALLOW_PROD=1` stampano un avviso e sono
 pensati solo per diagnostica controllata. I log e i CSV presenti qui sono
-quelli misurati il 17/12/2026, 18/12/2026 e 20/12/2026; gli harness puliti
-A/B e di valutazione agente sono inclusi e coperti da unit test, ma la
-pubblicazione di run live è rimandata a una finestra tranquilla (vedi
-[`docs/it/limitations.md`](docs/it/limitations.md)).
+quelli misurati il 17/12/2026, 18/12/2026 e 20/12/2026; la validazione A/B
+pulita del 29/12/2026 è archiviata separatamente in
+`results/raw/ab-clean-20261229/` (10 log grezzi dei lanciatori e riassunto
+generato, senza modificare `results/benchmarks.csv`). L'harness di valutazione
+agente è incluso e coperto da unit test; i suoi output live non sono archiviati
+in questa revisione (vedi [`docs/it/limitations.md`](docs/it/limitations.md)).
 
 ## Validazione e controlli di qualità
 
@@ -146,7 +152,9 @@ make check
   dati e SVG); esegue anche la verifica di provenienza riga per riga di
   `bench/raw_logs.py` (117 misure e 3 avvii falliti rispetto ai log grezzi
   referenziati, con integrazioni di contesto solo se dichiarate in
-  `results/raw/provenance-exceptions.json`);
+  `results/raw/provenance-exceptions.json`) e ricalcola il riassunto A/B
+  archiviato dai relativi log grezzi, verificando che JSON/Markdown versionati
+  coincidano;
 - `python3 -m unittest discover -s tests -v` testa client benchmark, parser di
   provenienza, ordinamento/riassunti A/B, valutazione agente (server HTTP e CLI
   OpenCode finti), validatori e generazione deterministica di grafici e
@@ -175,6 +183,11 @@ restano in [`docs/it/limitations.md`](docs/it/limitations.md).
   run speculative esplicite colpite da picchi 17–24): i valori assoluti sono
   più bassi di una macchina silenziosa e vanno letti come confronto tra
   configurazioni nella stessa finestra, non come record assoluto.
+- L'A/B pulito del 29/12/2026 è partito senza container del modello, con GPU
+  inattiva e load pre-run 0,76, ma restavano attivi programmi desktop/OpenCode;
+  il load mediano delle run calde è stato 1,53 per `-cmoe` e 3,93 per CPU-only
+  (il server `ik` usa esso stesso thread CPU). È una validazione più pulita su
+  host condiviso, non un record su macchina dedicata.
 - La CPU era limitata al 70% (`intel_pstate/max_perf_pct = 70`, ~3,3 GHz) per
   evitare throttling termico (~90–95 °C al 100%).
 - I pesi del modello non sono inclusi (12,6 GB): usare lo stesso file e

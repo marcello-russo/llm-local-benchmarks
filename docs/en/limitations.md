@@ -34,6 +34,14 @@ English | [Italiano](../it/limitations.md)
   first main request, four warm runs and one 3617-token prompt (not
   counterbalanced cycles), documenting the cold first-request cost (66.67 s)
   rather than a fully dedicated-machine record.
+- Clean A/B validation (2026-12-29): pre-run load 0.76, no model container,
+  GPU idle and swap ~0; desktop/OpenCode processes remained active. Five
+  alternating cycles with two runs each (cold run excluded) produced warm-run
+  load medians 1.53 for `-cmoe` and 3.93 for CPU-only; during warm CPU runs
+  load was 3.21–7.33, partly because the `ik` server itself uses CPU threads.
+  Cycle 4's `-cmoe` warm decode (10.58 t/s) is the only clear outlier (paired
+  delta +0.43 t/s vs +1.34–+1.45 t/s in the other four cycles). Raw logs and
+  summary are archived under `results/raw/ab-clean-20261229/`.
 
 ## Data without raw logs
 
@@ -58,7 +66,10 @@ memory/VRAM totals outside the log; those fields are declared with explicit
 reasons in `results/raw/provenance-exceptions.json`, and `vram_mib=0` is
 accepted for CPU-only rows. Declared supplements are kept visible rather than
 silently merged. The historical/qualitative numbers listed above remain outside
-the CSV because they have no raw log.
+the CSV because they have no raw log. The archived 2026-12-29 A/B summary is
+also verified against its 10 raw launcher logs by `validate_repo.py`; it stays
+outside the CSV provenance mapping because it is a separate paired-cycle
+artifact, not a row-level benchmark table.
 
 ## Hardware limits
 
@@ -89,12 +100,14 @@ the CSV because they have no raw log.
   warning), require a unique container name and free port, check available RAM
   and GPU VRAM, and remove their labeled container on exit; see
   [`methodology.md`](methodology.md).
-- `bench/bench_ab.py` (counterbalanced AB/BA cycles, cold run excluded) and
-  `bench/agent_eval.py` (API and OpenCode functional smoke tests) are provided
-  for repeatable clean reruns. Their logic is covered by unit tests and
-  dry-run checks, but this revision does not archive live results from either
-  harness, so the published numbers remain the earlier 2026-12-17/18/20
-  windows.
+- `bench/bench_ab.py` (counterbalanced AB/BA cycles, cold run excluded) now has
+  an archived live validation in `results/raw/ab-clean-20261229/` (5 cycles ×
+  2 runs; summary recomputed from raw logs by `make check`).
+  `bench/agent_eval.py` (API and OpenCode functional smoke tests) is covered by
+  unit tests and separate live smoke validation; its live outputs are not
+  archived in this revision. The CSV published numbers remain the earlier
+  2026-12-17/18/20 windows.
 - For a definitive publication, rerun the main sweeps on a quiet machine with
   at least 3–5 repetitions per configuration, use the A/B harness for the
-  production comparison, and report median + spread.
+  production comparison, and report median + spread; treat the 2026-12-29 run
+  as a cleaner shared-host validation, not a dedicated-machine record.

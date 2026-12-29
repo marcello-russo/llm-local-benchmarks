@@ -229,6 +229,35 @@ come fallback esplicito (`LLM_ENGINE=cpu`). La validazione copre quattro
 sessioni OpenCode di base e il prompt da 3617 token; sessioni multi-turno
 lunghe vicino al limite di 28k di contesto non sono state stressate.
 
+## 4e. Validazione A/B pulita controbilanciata (29/12/2026)
+
+La produzione è stata fermata e `bench/bench_ab.py` ha eseguito cinque cicli
+alternati (`cmoe,cpu` / `cpu,cmoe`) sul laptop condiviso. Le condizioni
+pre-run erano load 0,76, nessun container del modello attivo, GPU inattiva
+(1 MiB) e swap ~0; restavano attivi programmi desktop e OpenCode. Ogni
+invocazione ha eseguito una run fredda e una calda; la run 1 è esclusa da
+tutte le mediane sotto. Tutte le 10 invocazioni dei lanciatori sono terminate
+con stderr vuoto e nessun container è rimasto. Dopo le invocazioni CPU-only lo
+swap zram era salito a ~2,5 GiB con il modello inattivo.
+
+| Configurazione | Run calde | Mediana prefill (t/s) | Mediana decode (t/s) | Decode min–max (t/s) | Mediana load |
+|---|---:|---:|---:|---:|---:|
+| CUDA `-ngl 99 -cmoe` | 5 | 131,98 | 11,53 | 10,58–11,61 | 1,53 |
+| `ik` CPU-only | 5 | 74,35 | 10,14 | 10,10–10,16 | 3,93 |
+
+Delta decode appaiati (`cmoe − cpu`, mediana delle run calde per ciclo):
++1,34 / +1,39 / +1,45 / +0,43 / +1,45 t/s (rapporti 1,133× / 1,137× / 1,143× /
+1,042× / 1,143×), mediana **+1,39 t/s** (intervallo +0,43–+1,45). I delta
+prefill sono stati +57,06–+62,30 t/s. Il decode caldo `-cmoe` del ciclo 4
+(10,58 t/s) è l'unico outlier evidente; il load delle run calde CPU-only era
+più alto anche perché il server `ik` usa thread CPU (fino a 7,33 nel ciclo 5).
+
+I log grezzi dei lanciatori e il riassunto generato sono in
+`results/raw/ab-clean-20261229/`:
+[`ab-clean-20261229-summary.md`](../../results/raw/ab-clean-20261229/ab-clean-20261229-summary.md)
+e `ab-clean-20261229-summary.json`. Questi risultati A/B sono una validazione
+separata e non sono aggiunti a `results/benchmarks.csv`.
+
 ## 5. Qualità e scelte di quantizzazione
 
 Test funzionali/qualitativi (non loggati come benchmark JSON; riportati dal

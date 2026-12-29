@@ -96,9 +96,14 @@ decode e prefill e il rapporto del decode. Ogni invocazione avvia un solo
 container temporaneo, viene fermata prima della successiva e passa dal preflight
 condiviso. Output grezzo dei lanciatori, log stderr e artefatti
 autocontenuti `*-summary.json` / `*-summary.md` sono scritti sotto `--log-dir`
-(default `results/raw`); `--dry-run` stampa la pianificazione senza avviare
-nulla. Le run A/B live non fanno parte dei CSV attuali (vedi
-[`limitations.md`](limitations.md)).
+(default `results/raw`); i percorsi `raw_logs` nel JSON di riassunto sono
+relativi a quella directory di log. `--dry-run` stampa la pianificazione senza
+avviare nulla. Una run di validazione pulita live del 29/12/2026 è archiviata
+in `results/raw/ab-clean-20261229/` (5 cicli × 2 run: 10 log grezzi dei
+lanciatori più riassunto JSON/Markdown; vedi [`results.md`](results.md)).
+`validate_repo.py` ricalcola il riassunto da quei log grezzi e verifica
+entrambi i file di riassunto versionati. Le run A/B non fanno parte dei CSV
+attuali (vedi [`limitations.md`](limitations.md)).
 
 ## Valutazione funzionale automatica (`bench/agent_eval.py`)
 
@@ -131,11 +136,14 @@ La macchina non era dedicata: durante le finestre di test giravano altri
 processi (load average tipicamente 6–16, in un caso fino a 88; finestre del
 18/12/2026 per lo più ~3–8, con 17–24 durante le run esplicite speculative;
 la finestra pulita del 20/12/2026 è partita da load 0,44 ed è salita a
-1,35–3,03 durante avvio del container e benchmark). I log riportano il
-carico; i valori vanno letti soprattutto come confronto
-**relativo** tra configurazioni misurate nella stessa finestra. Per una
-replica pulita: fermare carichi esterni, lasciare il modello in page cache,
-ripetere più cicli contro-bilanciati e riportare mediana e dispersione.
+1,35–3,03 durante avvio del container e benchmark). L'A/B pulito del
+29/12/2026 è partito con load pre-run 0,76 e nessun container del modello, ma
+restavano attivi programmi desktop/OpenCode; il load delle run calde è stato
+1,50–1,66 per `-cmoe` e 3,21–7,33 per CPU-only (in parte per i thread del
+server `ik`). I log riportano il carico; i valori vanno letti soprattutto
+come confronto **relativo** tra configurazioni misurate nella stessa finestra.
+Per una replica pulita: fermare carichi esterni, lasciare il modello in page
+cache, ripetere più cicli contro-bilanciati e riportare mediana e dispersione.
 
 ## Cosa non è coperto da questi benchmark
 
@@ -145,10 +153,11 @@ ripetere più cicli contro-bilanciati e riportare mediana e dispersione.
   sistema, tool call, rete per `websearch`); la validazione del 18/12/2026 ha
   registrato solo tempi di singole sessioni per quattro interazioni di base.
 - Test con un modello diverso o con GPU da ≥16 GB.
-- Una run pubblicata dei nuovi harness A/B controbilanciato o di valutazione
-  agente: la loro logica è coperta da unit test e dry-run, ma le misure
-  archiviate in questa revisione sono le precedenti finestre del
-  17/18/20-12-2026.
+- Accuratezza sistematica delle risposte o output live archiviati di
+  `bench/agent_eval.py`: l'harness A/B controbilanciato ha ora una validazione
+  live archiviata (29/12/2026), mentre la logica di valutazione agente è
+  coperta da unit test e smoke check separati; le misure CSV in questa
+  revisione restano le precedenti finestre del 17/18/20-12-2026.
 
 ## Validazione automatica
 
@@ -163,6 +172,8 @@ pull request):
   CSV a esattamente una misura registrata o a un marker `START_FAIL`,
   controllando i campi di contesto del log e richiedendo motivazioni esplicite
   in `results/raw/provenance-exceptions.json` per le integrazioni storiche.
+  Ricalcola anche il riassunto A/B archiviato del 29/12/2026 dai relativi log
+  grezzi e verifica che JSON/Markdown versionati coincidano.
 - `python3 -m unittest discover -s tests -v` esegue unit test su client
   benchmark, parser di provenienza, pianificazione/riassunti A/B, valutazione
   agente (server HTTP e CLI OpenCode finti), validatori e generazione

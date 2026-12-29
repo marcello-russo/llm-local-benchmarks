@@ -1,0 +1,6 @@
+=== ab-cmoe-c1 (-ngl 99 -cmoe -ub 1024 -cram 2048)
+0.00.459.450 W common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 99, abort
+load mem=1.097GiB/30.98GiB vram=[2731 MiB, 0 %, 54.78, 9.51 W]
+run1 load=1.08 {"wall": 61.62, "prompt_n": 917, "pp_tps": 18.37, "gen_n": 64, "tg_tps": 5.38, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+run2 load=1.51 {"wall": 12.49, "prompt_n": 917, "pp_tps": 131.49, "gen_n": 64, "tg_tps": 11.44, "usage": 917, "text": " Ciao ciao ciao ciao ciao ciao"}
+after mem=1.097GiB/30.98GiB vram=[2761 MiB, 3 %, 63.44, 9.65 W]

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import sys
 import tempfile
 import unittest
@@ -9,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "bench"))
 
+import bench_ab  # noqa: E402
 import plot_experiments_svg  # noqa: E402
 import plot_gpu_svg  # noqa: E402
 import raw_logs  # noqa: E402
@@ -28,6 +30,7 @@ class RepositoryValidationTests(unittest.TestCase):
         )
         self.assertGreater(stats["context_fields_verified"], 0)
         self.assertGreater(stats["markdown_files"], 0)
+        self.assertGreater(stats["ab_summaries"], 0)
 
     def test_csv_rejects_missing_raw_log(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -83,6 +86,49 @@ class RepositoryValidationTests(unittest.TestCase):
         gpu_rows = [dict(base_rows[0], tg_tps="11")]
         errors = validate_repo.validate_gpu_subset(base_rows, gpu_rows)
         self.assertEqual(len(errors), 1)
+
+    def test_ab_summary_mismatch_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            log_dir = root / "results" / "raw" / "ab-test"
+            log_dir.mkdir(parents=True)
+            per_run: dict[str, dict[int, list[dict[str, float]]]] = {
+                "cmoe": {},
+                "cpu": {},
+            }
+            raw_paths: list[Path] = []
+            for cycle in (1, 2):
+                for config, label, pp, tg in (
+                    ("cmoe", "ab-cmoe", 131.5, 11.5),
+                    ("cpu", "ab-cpu", 74.3, 10.1),
+                ):
+                    path = log_dir / f"ab-test-{config}-c{cycle}.log"
+                    path.write_text(
+                        f"=== {label}-c{cycle}\n"
+                        f'run1 load=1.0 {{"wall": 60.0, "prompt_n": 917, '
+                        f'"pp_tps": 18.0, "gen_n": 64, "tg_tps": 5.0}}\n'
+                        f'run2 load=1.2 {{"wall": 12.0, "prompt_n": 917, '
+                        f'"pp_tps": {pp}, "gen_n": 64, "tg_tps": {tg}}}\n',
+                        encoding="utf-8",
+                    )
+                    per_run[config][cycle] = bench_ab.parse_measurements(path)
+                    raw_paths.append(path)
+            summary = bench_ab.summarize(per_run)
+            _, json_path = bench_ab.write_summary_artifacts(
+                log_dir, "ab-test", summary, raw_paths
+            )
+            count, errors = validate_repo.validate_ab_summaries(root)
+            self.assertEqual(count, 1)
+            self.assertEqual(errors, [])
+            payload = json.loads(json_path.read_text(encoding="utf-8"))
+            payload["configs"]["cmoe"]["tg_med"] = 99.99
+            json_path.write_text(
+                json.dumps(payload, indent=2) + "\n", encoding="utf-8"
+            )
+            _, errors = validate_repo.validate_ab_summaries(root)
+            self.assertTrue(
+                any("configs does not match raw logs" in error for error in errors)
+            )
 
     def test_raw_logs_verify_context_and_reject_mismatch(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

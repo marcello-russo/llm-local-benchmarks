@@ -200,7 +200,13 @@ def write_summary_artifacts(
     md_path = log_dir / f"{prefix}-summary.md"
     json_path = log_dir / f"{prefix}-summary.json"
     payload = dict(summary)
-    payload["raw_logs"] = [str(path) for path in raw_logs_paths]
+    raw_paths: list[str] = []
+    for path in raw_logs_paths:
+        try:
+            raw_paths.append(str(path.relative_to(log_dir)))
+        except ValueError:
+            raw_paths.append(str(path))
+    payload["raw_logs"] = raw_paths
     md_path.write_text(format_markdown(summary), encoding="utf-8")
     json_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return md_path, json_path
