@@ -173,7 +173,8 @@ and pull request):
   client, provenance parser, A/B scheduling/summaries, agent evaluation (fake
   HTTP server and fake OpenCode CLI), validators and deterministic SVG/summary
   generation.
-- `shellcheck -x` lints all shell scripts.
+- `ruff check bench tests` lints the Python code and `shellcheck -x` lints all
+  shell scripts.
 - `python3 bench/plot_gpu_svg.py --check` and
   `python3 bench/plot_experiments_svg.py --check` verify all committed SVG
   charts; `python3 bench/summarize.py --format markdown --check` verifies
@@ -181,7 +182,7 @@ and pull request):
 
 CI pins action versions to commit SHAs, uses read-only permissions, cancels
 superseded runs and enforces a timeout; Dependabot tracks weekly GitHub Actions
-updates.
+and pip updates.
 
 The raw sweeps and legacy scripts are kept unchanged under `bench/legacy/` and
 `results/raw/`; validation failures are fixed in the curated data, docs or

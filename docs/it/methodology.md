@@ -178,7 +178,8 @@ pull request):
   benchmark, parser di provenienza, pianificazione/riassunti A/B, valutazione
   agente (server HTTP e CLI OpenCode finti), validatori e generazione
   deterministica di SVG/riassunto.
-- `shellcheck -x` analizza tutti gli script shell.
+- `ruff check bench tests` analizza il codice Python e `shellcheck -x` tutti
+  gli script shell.
 - `python3 bench/plot_gpu_svg.py --check` e
   `python3 bench/plot_experiments_svg.py --check` verificano tutti i grafici
   SVG versionati; `python3 bench/summarize.py --format markdown --check`
@@ -187,7 +188,7 @@ pull request):
 
 La CI fissa le versioni delle action a SHA di commit, usa permessi in sola
 lettura, annulla le run superate e applica un timeout; Dependabot gestisce gli
-aggiornamenti settimanali delle GitHub Actions.
+aggiornamenti settimanali di GitHub Actions e pip.
 
 Gli sweep grezzi e gli script legacy restano invariati in `bench/legacy/` e
 `results/raw/`; eventuali errori di validazione si correggono nei dati curati,

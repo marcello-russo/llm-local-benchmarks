@@ -1,17 +1,21 @@
 PYTHON ?= python3
+RUFF ?= ruff
 SHELLCHECK ?= shellcheck
 
-.PHONY: all check validate test shellcheck plot plot-check summary summary-check experiments experiments-check syntax fingerprint agent-eval
+.PHONY: all check validate test lint shellcheck plot plot-check summary summary-check experiments experiments-check syntax fingerprint agent-eval
 
 all: check
 
-check: validate test shellcheck plot-check experiments-check summary-check syntax
+check: validate test lint shellcheck plot-check experiments-check summary-check syntax
 
 validate:
 	$(PYTHON) bench/validate_repo.py
 
 test:
 	$(PYTHON) -m unittest discover -s tests -v
+
+lint:
+	$(RUFF) check bench tests
 
 shellcheck:
 	$(SHELLCHECK) -x bench/*.sh bench/legacy/*.sh configs/llm-server-coder.sh

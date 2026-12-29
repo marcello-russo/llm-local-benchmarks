@@ -73,6 +73,7 @@ REQUIRED_FILES = (
     "LICENSE",
     "LICENSE-DATA",
     "Makefile",
+    "requirements-dev.txt",
     ".github/workflows/ci.yml",
     "docs/en/data-dictionary.md",
     "docs/it/data-dictionary.md",

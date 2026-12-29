@@ -116,8 +116,8 @@ same check directly.
   writes the committed table and `--check` verifies it.
 - `make check` validates CSV schema and numeric fields, row-level raw-log
   provenance, archived A/B summary provenance, local Markdown links, EN/IT
-  documentation parity, shell scripts, unit tests, deterministic chart/summary
-  regeneration and Python compilation;
+  documentation parity, Python lint, shell scripts, unit tests, deterministic
+  chart/summary regeneration and Python compilation;
   public-text scanning covers every versioned text file including SVG.
   GitHub Actions runs the same checks with pinned action SHAs, concurrency
   control and a timeout.

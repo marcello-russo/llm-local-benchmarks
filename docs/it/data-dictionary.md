@@ -118,8 +118,8 @@ CPU**. Eseguire `python3 bench/raw_logs.py` stampa lo stesso controllo.
   scrive la tabella versionata e `--check` la verifica.
 - `make check` valida schema CSV e campi numerici, provenienza riga per riga
   dai log grezzi, provenienza dei riassunti A/B archiviati, link Markdown
-  locali, parità documentazione EN/IT, script shell, unit test, rigenerazione
-  deterministica di grafici/riassunto e compilazione Python; la scansione del testo pubblico copre ogni file di testo
+  locali, parità documentazione EN/IT, lint Python, script shell, unit test,
+  rigenerazione deterministica di grafici/riassunto e compilazione Python; la scansione del testo pubblico copre ogni file di testo
   versionato, SVG inclusi. GitHub Actions esegue gli stessi controlli con
   action fissate a SHA, controllo di concorrenza e timeout.
 
